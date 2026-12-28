@@ -326,10 +326,10 @@ const LOGIN='<p style="text-align:center"><button class="btn ghost sm" data-act=
 const enPortada=()=>faltaRegistro()&&!S.empezar&&!INSTALADA;
 function vPortada(){
   return `<div class="port"><img src="icons/icon-192.png" alt="" width="112" height="112"><button class="btn pri inst full" data-act="cel">Instalar la app</button><button class="btn ghost full" data-act="start">Entrar sin instalar</button></div>`+
-    (S.mode==='demo'?'<p class="mut" style="text-align:center">Versión de prueba: podés pedir turnos sin afectar a nadie.</p>':LOGIN);
+    (S.mode==='demo'?'<p class="mut" style="text-align:center">Versión de prueba: podés pedir turnos sin afectar a nadie.</p>':S.mode==='live'?`<p class="mut" style="text-align:center">${AVISO_USO}</p>`+LOGIN:'');
 }
 function vRegistro(){
-  return card(`<p>${S.mode==='demo'?'Completá tus datos como si fueras un alumno. Después vas a poder ver también lo que ve la escuela.':'La próxima vez entrás directo, y tus turnos salen a tu nombre.'}</p><label class="f">Nombre y apellido<input id="rname" data-keep autocomplete="name" maxlength="60"></label><label class="f">WhatsApp${telOpcional()}<input id="rphone" data-keep inputmode="tel" autocomplete="tel" placeholder="261 123 4567"></label>${S.smsg?note(esc(S.smsg)):''}<button class="btn pri full" data-act="register">Registrarme</button>${S.mode==='demo'?'<p class="mut">Es una versión de prueba: tus datos quedan solo en este celular.</p>':'<p class="mut">Tu nombre y tu WhatsApp los ve solo la escuela.</p>'}`)+(S.mode==='live'?LOGIN:'');
+  return card(`<p>${S.mode==='demo'?'Completá tus datos como si fueras un alumno. Después vas a poder ver también lo que ve la escuela.':'La próxima vez entrás directo, y tus turnos salen a tu nombre.'}</p><label class="f">Nombre y apellido<input id="rname" data-keep autocomplete="name" maxlength="60"></label><label class="f">WhatsApp${telOpcional()}<input id="rphone" data-keep inputmode="tel" autocomplete="tel" placeholder="261 123 4567"></label>${S.smsg?note(esc(S.smsg)):''}<button class="btn pri full" data-act="register">Registrarme</button>${S.mode==='demo'?'<p class="mut">Es una versión de prueba: tus datos quedan solo en este celular.</p>':`<p class="mut">Tu nombre y tu WhatsApp los ve solo la escuela. ${AVISO_USO}</p>`}`)+(S.mode==='live'?LOGIN:'');
 }
 /* Un celular argentino escrito sin código de país (261 555 1234) se completa a 549…, que es lo que pide WhatsApp. */
 const telWa=v=>{const d=digits(v).replace(/^00/,'').replace(/^0/,'');return d.length===10?'549'+d:/^54[^9]\d{9}$/.test(d)?'549'+d.slice(2):d};
@@ -440,6 +440,7 @@ function vDirector(){
   h+=`<div class="card"><h3>Agenda</h3><label class="f" style="margin-top:8px">Día<input type="date" id="aday" data-act="aday" value="${esc(S.adminDay)}"></label>${blockedOn(S.adminDay)?note('Día bloqueado: '+esc(blockedOn(S.adminDay).reason||'')):''}<div class="ag">`+
     (day.length?day.map(a=>{const ok=a.status==='confirmado';return `<div class="agr"><b class="h">${esc(a.start)}</b><div><b>${esc(acName(a.aircraft))}</b> · ${esc(stName(a.student))} <span class="badge ${ok?'ok':''}">${ok?esc(inName(a.instructor)):'Pendiente'}</span>`+
       (S.ccancel===a.ref?`<div class="row" style="margin-top:8px"><button class="btn dan sm" data-act="docancel" data-id="${esc(a.ref)}">Sí, cancelar</button><button class="btn ghost sm" data-act="nocancel">No</button></div>`:`<div class="row" style="margin-top:8px">${ok?waBtn(wa(stPhone(a.student),msgStudentOk(a)),'WhatsApp alumno')+(waBtn(wa(S.staff[a.instructor],msgInstructor(a)),'WhatsApp instructor')||`<button class="btn sec sm" data-act="avisar" data-id="${esc(a.ref)}">Avisar al instructor</button>`):''}<button class="btn ghost sm" data-act="askcancel" data-id="${esc(a.ref)}">Cancelar</button></div>`)+`</div></div>`}).join(''):'<p class="mut">Sin turnos ese día.</p>')+S.gone.filter(x=>x.date===S.adminDay).map(a=>`<div class="agr"><b class="h">${esc(a.start)}</b><div class="mut"><b>${esc(acName(a.aircraft))}</b> · ${esc(stName(a.student))} · cancelado por el alumno</div></div>`).join('')+'</div></div>';
+  if(S.mode==='live')h+=det('uso','Uso de la prueba y opiniones',usoHTML());
   h+=`<h3 style="margin:20px 0 10px">Configuración de la escuela</h3>`;
   h+=det('dir','WhatsApp del director',`<p class="mut">Los alumnos te mandan el pedido a este número. El link de la app va dentro del mensaje para que abras el pedido y lo apruebes.</p><div class="g2"><label class="f">Nombre<input id="dname" data-keep value="${esc(c.directorName)}"></label><label class="f">WhatsApp con código de país y área<input id="dphone" data-keep inputmode="tel" placeholder="5492611234567" value="${esc(c.directorPhone)}"></label></div><button class="btn sec sm" data-act="savedir">Guardar</button>`);
   h+=det('ac','Aviones',c.aircraft.map(a=>`<div class="item"><div class="nm"><b>${esc(a.reg)}</b><small>${esc(a.model||'')}</small></div><label class="row" style="gap:6px"><input type="checkbox" data-act="actog" data-id="${esc(a.id)}" ${a.active!==false?'checked':''}> Disponible</label><button class="btn ghost sm" data-act="acdel" data-id="${esc(a.id)}">Quitar</button></div>`).join('')+`<div class="g2" style="margin-top:10px"><label class="f">Matrícula<input id="nreg" data-keep placeholder="LV-ABC"></label><label class="f">Modelo<input id="nmod" data-keep placeholder="Cessna 150"></label></div><button class="btn sec sm" data-act="acadd">Agregar avión</button>`);
@@ -478,6 +479,7 @@ function celHTML(){
 }
 function sheetHTML(){
   if(S.sheet==='cel')return celHTML();
+  if(S.sheet==='opinion')return opinionHTML();
   const b=S.sel;if(!b)return'';
   if(S.sheet==='done'){const a=S.slots.get(S.lastId)||{...b,ref:S.lastId,id:S.lastId.split('~').pop(),student:S.me,status:'pendiente'};const l=wa(cfg().directorPhone,msgDirector(a));
     return `<div class="okm"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div><h3 id="stitle">Avión reservado para vos</h3><div class="sum"><div><small>Día</small><b>${esc(cap(longDay(b.date)))}</b></div><div><small>Horario</small><b>${esc(b.start)} a ${esc(b.end)}</b></div><div><small>Avión</small><b>${esc(acName(b.aircraft))}</b></div></div><p>Nadie más puede pedir ese avión en ese horario. Falta que el director lo apruebe y elija instructor: mandale el pedido por WhatsApp.</p><div class="stack-btn">${l?waBtn(l,'Enviar pedido al director','btn wa'):note(S.mode==='demo'?'En la versión final, acá aparece el botón para avisarle al director por WhatsApp. En esta prueba, aprobalo vos en la pestaña Director.':'La escuela todavía no cargó el WhatsApp del director.')}<button class="btn ghost" data-act="close">Listo</button></div>`}
@@ -513,6 +515,7 @@ function render(){
   if(S.mode==='error')m+=card('<h3>No se pudo conectar</h3><p>Revisá tu conexión y probá de nuevo.</p><button class="btn sec" data-act="reload">Reintentar</button>');
   if(S.err)m+=note('No se pudo leer la agenda. Volvé a abrir la página más tarde.');
   m+=S.mode==='error'?'':S.mode==='loading'?'<p class="mut">Conectando…</p>':land?vPortada():reg?vRegistro():esAlumno()&&!S.mycReady?loading():({reservar:vReservar,mis:vMis,material:vMaterial,director:vDirector}[S.tab])();
+  if(S.mode==='live'&&!reg)m+='<p style="text-align:center"><button class="btn sec" data-act="opinion">Dejar mi opinión</button></p>';
   $('#main').innerHTML=m;
   const sh=$('#sheet');
   sh.classList.toggle('arr',S.sheet==='cel'&&esIphone&&SAFARI>0);if(S.sheet){$('#panel').innerHTML=sheetHTML();sh.hidden=false}else sh.hidden=true;
@@ -555,8 +558,8 @@ async function book(){
     held();
     const id=rid('t');
     await saveTurnos(T=>{T[id]={date:b.date,start:b.start,end:b.end,aircraft:b.aircraft,created:Date.now()}});
-    S.lastId=S.me+'~'+id;S.sheet='done';
-  }catch(e){S.smsg=errText(e,'No se pudo reservar. Probá de nuevo.')}
+    S.lastId=S.me+'~'+id;S.sheet='done';anotar('pedido',acName(b.aircraft)+' '+b.date+' '+b.start);
+  }catch(e){S.smsg=errText(e,'No se pudo reservar. Probá de nuevo.');anotar('error',S.smsg)}
   S.busy=false;render();
 }
 async function cancelB(id){
@@ -564,6 +567,7 @@ async function cancelB(id){
   try{
     if(S.tab==='director')await decide(a,{status:'rechazado',decided:Date.now()});
     else await saveTurnos(T=>{delete T[a.id]});
+    anotar('cancelado',acName(a.aircraft)+' '+a.date+' '+a.start);
     if(a.student===S.me&&S.tab==='mis')S.after=a;else toast('Turno cancelado.');
   }catch(e){toast(errText(e))}
   render();
@@ -578,14 +582,14 @@ async function approve(id){
     if(!free.some(i=>i.id===want))throw new Error('inst');
     held();
     await decide(a,{status:'confirmado',instructor:want,approved:Date.now()});
-    S.notice={ok:true,a:{...a,status:'confirmado',instructor:want}};
+    S.notice={ok:true,a:{...a,status:'confirmado',instructor:want}};anotar('aprobado',acName(a.aircraft)+' '+a.date+' '+a.start);
     if(S.focusReq===a.id){S.focusReq='';if(location.hash.startsWith('#r-'))history.replaceState(null,'','#director')}
   }catch(e){toast(errText(e))}
   S.busy=false;render();verAviso();
 }
 async function reject(id){
   const a=S.slots.get(id);if(!a)return;
-  try{await decide(a,{status:'rechazado',decided:Date.now()});S.notice={ok:false,a};scrollTo(0,0)}
+  try{await decide(a,{status:'rechazado',decided:Date.now()});S.notice={ok:false,a};anotar('rechazado',acName(a.aircraft)+' '+a.date+' '+a.start);scrollTo(0,0)}
   catch(e){toast(errText(e))}
   render();
 }
@@ -594,27 +598,51 @@ function mutCfg(fn,ok){
   const c=JSON.parse(JSON.stringify(S.cfg||norm({})));fn(c);
   return serial(()=>D.doc('admin/config').set(c)).then(()=>{if(ok)toast(ok);return true},e=>{toast(errText(e));return false});
 }
+/* Registro de uso de la prueba. Solo con la base conectada, y nunca con teléfonos ni textos escritos por la persona. */
+const SES=rid('s'),EQUIPO=esIphone?'iPhone':/Android/.test(UA)?'Android':'computadora';let anotados=0;
+function anotar(ev,det=''){if(S.mode!=='live'||anotados++>300)return;D.add('uso',{ses:SES,ev,det:String(det).slice(0,60)}).catch(()=>{})}
+const AVISO_USO='Es una prueba: para mejorarla, registramos lo que tocás en la app junto con tu nombre, sin tu WhatsApp. Lo ve solo la escuela.';
+const TIPOS=[['gusta','Me gusta'],['problema','Algo falla'],['idea','Tengo una idea']];
+function opinionHTML(){
+  return `<h3 id="stitle">¿Qué te pareció?</h3><div class="chips">${TIPOS.map(([k,l])=>`<button class="chip" data-act="tipo" data-v="${k}" aria-pressed="${S.tipo===k}" style="padding:0 14px;min-height:44px">${l}</button>`).join('')}</div><label class="f">Contanos<textarea id="optexto" data-keep rows="4" maxlength="1000"></textarea></label>${S.smsg?note(esc(S.smsg)):''}<div class="stack-btn"><button class="btn pri" data-act="opinar">Enviar</button><button class="btn ghost" data-act="close">Cancelar</button></div>`;
+}
+const EV={abrir:'Abrió la app',instalar:'Tocó Instalar',instalada:'Instaló la app',empezar:'Tocó Entrar sin instalar',registro:'Se registró',ver:'Miró',elegir:'Eligió avión',abandono:'Cerró sin pedir',pedido:'Pidió turno',cancelado:'Canceló turno',aprobado:'Aprobó turno',rechazado:'Rechazó turno',whatsapp:'Tocó WhatsApp',error:'Vio un error'};
+const cuando=ms=>new Date(ms).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+const quien=uid=>uid===S.me?'Escuela':S.contacts[uid]?.name||'Sin registrar';
+function usoHTML(){
+  if(!S.uso)return '<p class="mut">Quiénes entraron, qué hicieron y qué opinaron.</p><button class="btn sec sm" data-act="veruso">Ver movimientos y opiniones</button>';
+  const {uso,ops}=S.uso,n=ev=>uso.filter(x=>x.ev===ev).length,gente=new Set(uso.map(x=>x.uid)).size;
+  return `<p><b>${gente}</b> celular${gente===1?'':'es'} · <b>${n('registro')}</b> registros · <b>${n('pedido')}</b> pedidos · <b>${n('aprobado')}</b> aprobados · <b>${n('cancelado')}</b> cancelados · <b>${n('error')}</b> errores</p>`+
+    `<h4 class="av">Opiniones</h4>${ops.map(o=>`<div class="item"><div class="nm"><b>${esc(quien(o.uid))} · ${esc(TIPOS.find(t=>t[0]===o.tipo)?.[1]||'')}</b><small>${esc(cuando(o.at))}</small><div>${esc(o.texto)}</div></div></div>`).join('')||'<p class="mut">Todavía no hay opiniones.</p>'}`+
+    `<h4 class="av">Últimos movimientos</h4>${uso.slice(0,40).map(x=>`<div class="item"><div class="nm"><b>${esc(quien(x.uid))}</b><small>${esc(cuando(x.at))} · ${esc(EV[x.ev]||x.ev)}${x.det?': '+esc(x.det):''}</small></div></div>`).join('')||'<p class="mut">Todavía no hay movimientos.</p>'}`+
+    '<div class="row" style="margin-top:12px"><button class="btn sec sm" data-act="veruso">Actualizar</button><button class="btn ghost sm" data-act="copiaruso">Copiar todo para analizar</button></div>';
+}
 const val=id=>(document.getElementById(id)?.value||'').trim();
 const clr=(...ids)=>ids.forEach(i=>delete drafts[i]);
 
 const A={
   /* Android: si el navegador ya ofreció instalar, va directo. Si no, y en iPhone, se muestran los pasos. */
-  cel:()=>{if(S.install)return A.install();S.sheet='cel';render();setTimeout(()=>$('#panel button')?.focus(),30)},
+  cel:()=>{anotar('instalar',EQUIPO);if(S.install)return A.install();S.sheet='cel';render();setTimeout(()=>$('#panel button')?.focus(),30)},
   install:async()=>{const e=S.install;S.install=null;S.sheet='';render();await e.prompt()},
   avisar:t=>{const a=S.slots.get(t.dataset.id);if(!a)return;S.notice={ok:true,a};clr('avtel');render();verAviso()},
   saveav:async()=>{const id=S.notice?.a.instructor,v=telWa(val('avtel'));if(!id)return;if(v.length<11){toast('Revisá el WhatsApp: va con código de área, por ejemplo 261 123 4567.');return}if(await saveStaff(id,v))clr('avtel');render()},
   copylink:async()=>{try{await navigator.clipboard.writeText(homeLink());toast('Link copiado.')}catch(e){const i=$('#homelink');i?.focus();i?.select();toast('Mantené apretado el link para copiarlo.')}},
+  opinion:()=>{S.sheet='opinion';S.tipo=S.tipo||'gusta';S.smsg='';render()},
+  tipo:t=>{S.tipo=t.dataset.v;render()},
+  opinar:async()=>{const texto=val('optexto').slice(0,1000);if(!texto){S.smsg='Escribí tu opinión antes de enviar.';render();return}try{await D.add('opiniones',{tipo:S.tipo,texto});clr('optexto');S.sheet='';S.smsg='';toast('¡Gracias! La escuela ya puede leerla.')}catch(e){S.smsg='No se pudo enviar. Probá de nuevo.'}render()},
+  veruso:async()=>{try{const[uso,ops]=await Promise.all([D.recent('uso',1000),D.recent('opiniones',300)]);S.uso={uso,ops}}catch(e){toast(errText(e,'No se pudo leer. Probá de nuevo.'))}render()},
+  copiaruso:async()=>{const f=(...c)=>c.map(x=>String(x).replace(/[\t\n]+/g,' ')).join('\t'),{uso,ops}=S.uso;const t=[f('fecha','quién','sesión','qué','detalle'),...ops.map(o=>f(cuando(o.at),quien(o.uid),'','opinión: '+o.tipo,o.texto)),...uso.map(x=>f(cuando(x.at),quien(x.uid),x.ses,EV[x.ev]||x.ev,x.det))].join('\n');try{await navigator.clipboard.writeText(t);toast('Copiado. Pegalo en el chat con Claude.')}catch(e){toast('No se pudo copiar.')}},
   reload:()=>location.reload(),
   login:async()=>{try{if(await W.modoBackend.login()){history.replaceState(null,'','#director');location.reload()}else{toast('Esa cuenta no figura como director.');setTimeout(()=>location.reload(),2500)}}catch(e){if(!/popup-closed|cancelled/.test(e?.code||''))toast('No se pudo entrar. Probá de nuevo.')}},
   logout:async()=>{await W.modoBackend.logout();history.replaceState(null,'','#reservar');location.reload()},
   seedcfg:()=>mutCfg(c=>Object.assign(c,JSON.parse(JSON.stringify(DEMO))),'Listo. Revisá aviones, instructores y horarios.'),
   resetdemo:()=>{try{localStorage.removeItem('tv-prueba2')}catch(e){}drafts={};S.tab='reservar';enterDemo();scrollTo(0,0);toast('Listo, empezá de nuevo.')},
   exitdemo:()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}location.reload()},
-  tab:t=>{S.tab=t.dataset.v;S.ccancel='';history.replaceState(null,'','#'+S.tab);scrollTo(0,0);render()},
+  tab:t=>{S.tab=t.dataset.v;anotar('ver',S.tab);S.ccancel='';history.replaceState(null,'','#'+S.tab);scrollTo(0,0);render()},
   day:t=>{S.day=t.dataset.v;render()},
   acf:t=>{S.acf=t.dataset.v;render()},
-  pick:t=>{if(!S.myc){S.tab='mis';S.open.misdatos=true;render();toast('Para pedir un turno, primero completá tus datos.');return}const c=cfg(),s=t.dataset.s;S.sel={date:S.day,start:s,end:hm(toMin(s)+c.blockMin),aircraft:t.dataset.a};S.sheet='form';S.smsg='';render();setTimeout(()=>$('#panel button.pri,#panel input')?.focus(),30)},
-  close:()=>{S.sheet='';S.sel=null;S.smsg='';render()},
+  pick:t=>{if(!S.myc){S.tab='mis';S.open.misdatos=true;render();toast('Para pedir un turno, primero completá tus datos.');return}const c=cfg(),s=t.dataset.s;S.sel={date:S.day,start:s,end:hm(toMin(s)+c.blockMin),aircraft:t.dataset.a};S.sheet='form';S.smsg='';anotar('elegir',acName(S.sel.aircraft)+' '+S.sel.date+' '+S.sel.start);render();setTimeout(()=>$('#panel button.pri,#panel input')?.focus(),30)},
+  close:()=>{if(S.sheet==='form')anotar('abandono',S.smsg);S.sheet='';S.sel=null;S.smsg='';render()},
   book:()=>book(),
   askcancel:t=>{S.ccancel=t.dataset.id;render()},
   nocancel:()=>{S.ccancel='';render()},
@@ -622,11 +650,11 @@ const A={
   clearafter:()=>{S.after=null;render()},
   clearnotice:()=>{S.notice=null;render()},
   savemy:async()=>{const d=leerDatos('myname','myphone');if(typeof d==='string'){toast(d);return}try{await saveMy(d.name,d.phone);clr('myname','myphone');toast('Datos guardados.')}catch(e){toast(errText(e))}render()},
-  start:()=>{S.empezar=true;scrollTo(0,0);render();$('#rname')?.focus()},
+  start:()=>{anotar('empezar',EQUIPO);S.empezar=true;scrollTo(0,0);render();$('#rname')?.focus()},
   register:async()=>{
-    if(S.busy)return;const d=leerDatos('rname','rphone');if(typeof d==='string'){S.smsg=d;render();return}
+    if(S.busy)return;const d=leerDatos('rname','rphone');if(typeof d==='string'){S.smsg=d;anotar('error',d);render();return}
     S.busy=true;S.smsg='';
-    try{await saveMy(d.name,d.phone);clr('rname','rphone');S.tab='reservar';scrollTo(0,0);toast('Listo, '+d.name.split(' ')[0]+'. Ya podés pedir tu turno.')}
+    try{await saveMy(d.name,d.phone);clr('rname','rphone');anotar('registro',EQUIPO);S.tab='reservar';scrollTo(0,0);toast('Listo, '+d.name.split(' ')[0]+'. Ya podés pedir tu turno.')}
     catch(e){S.smsg=errText(e)}
     S.busy=false;render();
   },
@@ -645,7 +673,7 @@ const A={
   madd:async()=>{const ti=val('mtit'),u=val('murl');if(!ti){toast('Escribí el título.');return}if(u&&!/^https:\/\//.test(u)){toast('El link tiene que empezar con https://');return}if(await mutCfg(c=>c.materials.push({id:rid('m'),title:ti.slice(0,120),desc:val('mdesc').slice(0,300),url:u}),'Material agregado.'))clr('mtit','mdesc','murl');render()},
   mdel:t=>mutCfg(c=>{c.materials=c.materials.filter(m=>m.id!==t.dataset.id)})
 };
-document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t||t.tagName==='SELECT'||(t.tagName==='INPUT'))return;const f=A[t.dataset.act];if(f){e.preventDefault();f(t)}});
+document.addEventListener('click',e=>{const w=e.target.closest('a.wa');if(w)anotar('whatsapp',S.tab);const t=e.target.closest('[data-act]');if(!t||t.tagName==='SELECT'||(t.tagName==='INPUT'))return;const f=A[t.dataset.act];if(f){e.preventDefault();f(t)}});
 document.addEventListener('change',e=>{const t=e.target,a=t.dataset?.act;
   if(a==='pickins'){S.pick[t.dataset.id]=t.value}
   else if(a==='aday'){if(t.value){S.adminDay=t.value;render()}}
@@ -666,7 +694,7 @@ let LIVE=false;
 function subscribe(){
   const g=++GEN;
   const timer=setTimeout(()=>{if(!S.slotsReady){S.slow=true;render()}},10000);
-  D.doc('admin/config').onSnapshot(s=>{if(g!==GEN)return;S.cfg=s.exists?norm(s.data()):null;if(!s.metadata.fromCache)S.cfgReady=true;if(S.cfg&&!S.cfg.horizonDays)S.cfg.horizonDays=14;rebuild();render()},()=>{S.cfgReady=true;S.err='cfg';render()});
+  D.doc('admin/config').onSnapshot(s=>{if(g!==GEN)return;S.cfg=s.exists?norm(s.data()):S.admin?null:norm(JSON.parse(JSON.stringify(DEMO)));if(!s.metadata.fromCache)S.cfgReady=true;if(S.cfg&&!S.cfg.horizonDays)S.cfg.horizonDays=14;rebuild();render()},()=>{S.cfgReady=true;S.err='cfg';render()});
   const got=(k,set)=>qs=>{if(g!==GEN)return;S[set]=toMap(qs);if(!qs.metadata.fromCache)S[k]=true;rebuild();if(S.pedsReady&&S.decsReady){S.slotsReady=true;S.slow=false;clearTimeout(timer)}render()};
   const bad=()=>{if(g!==GEN)return;S.err='slots';clearTimeout(timer);render()};
   D.collection('pedidos').onSnapshot(got('pedsReady','peds'),bad);
@@ -691,6 +719,7 @@ async function init(){
   if(!b){enterDemo();return}
   D=b.db;S.mode='live';S.me=await b.user.id();S.admin=await b.user.canEdit();
   if(S.tab==='director'&&!S.admin)S.tab='reservar';
+  anotar('abrir',EQUIPO+(INSTALADA?', desde el ícono':', desde el navegador'));
   subscribe();render();
 }
 function start(h){
@@ -699,7 +728,7 @@ function start(h){
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.install=e;if(S.sheet==='cel')render()});
-addEventListener('appinstalled',()=>{S.install=null;S.sheet='';toast('Listo: MDO Avión ya está en tu pantalla de inicio.');render()});
+addEventListener('appinstalled',()=>{anotar('instalada',EQUIPO);S.install=null;S.sheet='';toast('Listo: MDO Avión ya está en tu pantalla de inicio.');render()});
 start({});
 }
 </script>
