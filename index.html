@@ -254,7 +254,7 @@ function fakeDB(){
   return{doc,collection:p=>q(p,[]),seed(){if(!st['admin/config']){st['admin/config']=DEMO;seedDemo(st);save()}}};
 }
 
-const S={mode:'loading',cfg:null,cfgReady:false,peds:new Map(),decs:new Map(),slots:new Map(),gone:[],pedsReady:false,decsReady:false,slotsReady:false,slow:false,err:'',me:null,admin:false,myc:null,mycReady:false,contacts:{},staff:{},ins:'',claves:{},accesos:{},asig:new Map(),asigReady:false,fuso:'',tab:{alumno:'reservar',escuela:'director',instructor:'vuelos'}[APP],day:today(),adminDay:today(),focusReq:'',scrolled:false,sel:null,sheet:'',lastId:'',smsg:'',busy:false,ccancel:'',after:null,notice:null,pick:{},open:{},toast:''};
+const S={mode:'loading',cfg:null,cfgReady:false,peds:new Map(),decs:new Map(),slots:new Map(),gone:[],pedsReady:false,decsReady:false,slotsReady:false,slow:false,err:'',me:null,admin:false,myc:null,mycReady:false,contacts:{},staff:{},ins:'',claves:{},clavesReady:false,codigo:'',accesos:{},asig:new Map(),asigReady:false,fuso:'',tab:{alumno:'reservar',escuela:'director',instructor:'vuelos'}[APP],day:today(),adminDay:today(),focusReq:'',scrolled:false,sel:null,sheet:'',lastId:'',smsg:'',busy:false,ccancel:'',after:null,notice:null,pick:{},open:{},toast:''};
 let drafts={};
 let D=null;
 let q=Promise.resolve();
@@ -273,8 +273,10 @@ const wa=(num,txt)=>{const n=digits(num);return n.length>=8?'https://wa.me/'+n+'
 const waBtn=(href,label,cls='btn wa sm')=>href?`<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`:'';
 const msgDirector=a=>{const c=cfg(),l=appLink(a.id);return `Hola${c.directorName?' '+c.directorName:''}, soy ${stName(a.student)}. Pedí un turno de vuelo: ${fmtB(a)} en el ${acName(a.aircraft)}.`+(l?` Para aprobarlo y elegir instructor: ${l}`:'')};
 const msgStudentOk=a=>`Hola ${stName(a.student)}, tu turno de vuelo quedó confirmado: ${fmtB(a)} en el ${acName(a.aircraft)}, con ${inName(a.instructor)}.`;
-const msgInstructor=a=>`Hola ${inName(a.instructor)}, tenés vuelo de instrucción: ${fmtB(a)} en el ${acName(a.aircraft)}, con ${stName(a.student)}.`+(S.mode==='live'?` Confirmalo en la app: ${linkDe('instructor')}`:'');
-const msgInvita=(i,k)=>`Hola ${i.name}, esta es la app para ver y confirmar tus vuelos: ${linkDe('instructor')} Tu código de acceso es ${k}`;
+const msgInstructor=a=>`Hola ${inName(a.instructor)}, tenés vuelo de instrucción: ${fmtB(a)} en el ${acName(a.aircraft)}, con ${stName(a.student)}.`+(S.mode==='live'?` Confirmalo acá: ${linkIns(a.instructor)}`:'');
+/* El link lleva el código de ese instructor: abre la app ya con sus vuelos. */
+const linkIns=id=>{const k=claveDe(id);return linkDe('instructor')+(k?'#c-'+k:'')};
+const msgInvita=(i,k)=>`Hola ${i.name}, esta es la app para ver y confirmar tus vuelos: ${linkIns(i.id)} Si la instalás en el celular, entrá con tu código: ${k}`;
 const msgNoPuedo=a=>`Hola${cfg().directorName?' '+cfg().directorName:''}, soy ${inName(a.instructor)}. No puedo dar el vuelo de ${fmtB(a)} en el ${acName(a.aircraft)}, con ${a.name}.`;
 const msgStudentNo=a=>`Hola ${stName(a.student)}, tu pedido de turno de ${fmtB(a)} en el ${acName(a.aircraft)} no se pudo aprobar. Elegí otro horario en la app.`;
 const msgCancel=a=>`Hola${cfg().directorName?' '+cfg().directorName:''}, soy ${stName(a.student)}. Cancelé mi turno de ${fmtB(a)} en el ${acName(a.aircraft)}.`;
@@ -463,12 +465,13 @@ function vVuelos(){
   /* La ficha llega un instante antes que la decisión: hasta tener las dos no se muestra, para no decir "Cancelado" de un vuelo nuevo. */
   const mio=a=>{const d=S.slots.get(a.ref);return d?.status==='confirmado'&&d.instructor===S.ins};
   const v=[...S.asig].map(([ref,a])=>({...a,ref})).filter(a=>minsUntil(a.date,toMin(a.end))>0&&(!S.slots.has(a.ref)||mio(a))).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
-  if(!v.length)return card('<div class="empty"><h3>No tenés vuelos asignados</h3><p class="mut">Cuando la escuela te asigne uno, aparece acá.</p></div>');
+  const yo=card(`<h3>Entraste como ${esc(inName(S.ins))}</h3><p class="mut">Acá ves solo los vuelos de ${esc(inName(S.ins))}. Si el aviso era para otro instructor, abrí el link de ese aviso o entrá con su código.</p><p>Tu código, por si instalás la app: <b class="clave">${esc(S.codigo)}</b></p><div class="row"><button class="btn ghost sm" data-act="logout">Entrar como otro instructor</button></div><p class="mut">${AVISO_USO}</p>`);
+  if(!v.length)return card(`<div class="empty"><h3>${esc(inName(S.ins))} no tiene vuelos asignados</h3><p class="mut">Cuando la escuela le asigne uno, aparece acá.</p></div>`)+yo;
   return v.map(a=>{
     const vivo=mio(a),est=!vivo?'Cancelado':{si:'Confirmaste',no:'No podés'}[a.resp]||'Falta tu respuesta';
     return `<div class="card turn"><div class="bp"><div><small>${esc(acOf(a.aircraft)?.model||'Avión')}</small><b>${esc(acName(a.aircraft))}</b></div><span class="badge ${vivo&&a.resp==='si'?'ok':''}">${est}</span></div><div class="bd"><h3>${esc(cap(longDay(a.date)))}</h3><div class="meta">${esc(a.start)} a ${esc(a.end)} · con ${esc(a.name)}</div>`+
       (vivo?`<div class="row">${a.resp==='si'?'':`<button class="btn pri" data-act="resp" data-id="${esc(a.ref)}" data-v="si">Confirmar</button>`}${a.resp==='no'?waBtn(wa(cfg().directorPhone,msgNoPuedo(a)),'Avisar a la escuela'):`<button class="btn ghost" data-act="resp" data-id="${esc(a.ref)}" data-v="no">No puedo</button>`}</div>`:'')+'</div></div>';
-  }).join('');
+  }).join('')+yo;
 }
 function vConfig(){
   if(!S.cfg&&!S.cfgReady)return loading();
@@ -484,6 +487,7 @@ function vConfig(){
 }
 /* Código con el que el instructor entra a su app. */
 const claveDe=id=>Object.keys(S.claves).find(k=>S.claves[k].rol==='instructor'&&S.claves[k].instructor===id);
+async function darClave(id){const L='ABCDEFGHJKMNPQRSTUVWXYZ23456789',k='I'+[...crypto.getRandomValues(new Uint32Array(9))].map(n=>L[n%L.length]).join(''),v={rol:'instructor',instructor:id};await D.doc('claves/'+k).set(v);S.claves={...S.claves,[k]:v}}
 function claveHTML(i){const k=claveDe(i.id);
   return k?`<p style="margin:0">Código de MDO Instructor: <b class="clave">${esc(k)}</b></p><div class="row" style="margin-top:8px">${waBtn(wa(S.staff[i.id],msgInvita(i,k)),'Mandarle la app')}<button class="btn ghost sm" data-act="clavedel" data-id="${esc(k)}">Anular código</button></div>`:`<button class="btn sec sm" data-act="claveadd" data-id="${esc(i.id)}">Darle acceso a MDO Instructor</button>`}
 const det=(k,t,b)=>`<details class="card" data-k="${k}" ${S.open[k]?'open':''}><summary>${t}</summary><div>${b}</div></details>`;
@@ -620,6 +624,8 @@ async function approve(id,cambio){
     if(!free.some(i=>i.id===want))throw new Error('inst');
     held();
     await decide(a,{status:'confirmado',instructor:want,approved:Date.now()});
+    /* Sin código, el aviso no podría llevarlo a sus vuelos. Si falla, el turno queda aprobado igual. */
+    if(S.clavesReady&&!claveDe(want))await darClave(want).catch(()=>{});
     S.notice={ok:true,a:{...a,status:'confirmado',instructor:want}};anotar(cambio?'cambio':'aprobado',acName(a.aircraft)+' '+a.date+' '+a.start);
     if(S.focusReq===a.id){S.focusReq='';if(location.hash.startsWith('#r-'))history.replaceState(null,'','#director')}
   }catch(e){toast(errText(e))}
@@ -709,8 +715,8 @@ const A={
     catch(e){S.smsg='No se pudo entrar. Revisá tu conexión y probá de nuevo.'}
     S.busy=false;render();
   },
-  claveadd:async t=>{const L='ABCDEFGHJKMNPQRSTUVWXYZ23456789',k='I'+[...crypto.getRandomValues(new Uint32Array(9))].map(n=>L[n%L.length]).join('');try{await D.doc('claves/'+k).set({rol:'instructor',instructor:t.dataset.id});toast('Listo. Pasale el código al instructor.')}catch(e){toast(errText(e))}},
-  clavedel:async t=>{try{await D.doc('claves/'+t.dataset.id).delete();toast('Código anulado: ese instructor ya no puede entrar.')}catch(e){toast(errText(e))}},
+  claveadd:async t=>{try{await darClave(t.dataset.id);toast('Listo. Ya podés mandarle la app.');render()}catch(e){toast(errText(e))}},
+  clavedel:async t=>{const i=S.claves[t.dataset.id]?.instructor,ks=Object.keys(S.claves).filter(k=>k===t.dataset.id||i&&S.claves[k].instructor===i);try{for(const k of ks)await D.doc('claves/'+k).delete();toast('Código anulado: ese instructor ya no puede entrar.')}catch(e){toast(errText(e))}},
   fuso:t=>{S.fuso=t.dataset.v;render()},
   reject:t=>reject(t.dataset.id),
   savedir:async()=>{if(await mutCfg(c=>{c.directorName=val('dname').slice(0,60);c.directorPhone=digits(val('dphone'))},'Guardado.'))clr('dname','dphone')},
@@ -739,7 +745,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet)A.close()})
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')A.close()});
 
 function readHash(){const h=location.hash.slice(1);if(h.startsWith('r-')){if(APP!=='escuela'&&!/prueba/.test(h)){location.replace(appLink(h.slice(2)));return}S.focusReq=h.slice(2);S.scrolled=false;S.tab='director'}else if(['reservar','mis','material','director','uso','config','vuelos'].includes(h))S.tab=h}
-addEventListener('hashchange',()=>{readHash();render()});
+addEventListener('hashchange',()=>{if(APP==='instructor'&&location.hash.startsWith('#c-')){location.reload();return}readHash();render()});
 setInterval(()=>{if(!S.sheet&&!document.activeElement?.matches?.('input,select,textarea'))render()},60000);
 
 let GEN=0;
@@ -758,7 +764,7 @@ function subscribe(){
     D.doc('staff/contacts').onSnapshot(s=>{if(g!==GEN)return;S.staff=s.exists?(s.data().phones||{}):{};render()},()=>{});
     D.collection('asignados').where('date','>=',addDays(today(),-14)).onSnapshot(qs=>{if(g!==GEN)return;S.asig=toMap(qs);render()},()=>{});
     if(S.mode==='live'){
-      for(const k of['claves','accesos'])D.collection(k).onSnapshot(qs=>{if(g!==GEN)return;S[k]=Object.fromEntries(toMap(qs));render()},()=>{});
+      for(const k of['claves','accesos'])D.collection(k).onSnapshot(qs=>{if(g!==GEN)return;S[k]=Object.fromEntries(toMap(qs));if(k==='claves'&&!qs.metadata.fromCache)S.clavesReady=true;render()},()=>{});
       D.live('uso',500,x=>{S.uso=x;render()});D.live('opiniones',200,x=>{S.ops=x;render()});
     }
   }
@@ -776,7 +782,10 @@ async function init(){
     LIVE=!!b;
   }else LIVE=true;
   if(!b){if(APP!=='alumno'){location.replace(RAIZ);return}enterDemo();return}
-  D=b.db;S.mode='live';S.me=await b.user.id();const rol=await b.user.rol(APP);S.admin=!!rol.director;S.ins=rol.instructor||'';
+  const link=APP==='instructor'&&location.hash.match(/^#c-([A-Z0-9]{8,14})$/)?.[1];let entro=null;
+  if(link){try{entro=await W.modoBackend.entrar(link,'instructor')}catch(e){S.mode='error';render();return}history.replaceState(null,'',location.pathname)}
+  D=b.db;S.mode='live';S.me=await b.user.id();const rol=await b.user.rol(APP);S.admin=!!rol.director;S.ins=rol.instructor||'';S.codigo=rol.codigo||'';
+  if(entro===false){S.empezar=true;S.smsg='Ese link ya no sirve. Pedile uno nuevo a la escuela.';if(S.ins)toast(S.smsg)}else if(entro)anotar('entro',EQUIPO+', con el link');
   anotar('abrir',EQUIPO+(INSTALADA?', desde el ícono':', desde el navegador'));
   subscribe();render();
 }
