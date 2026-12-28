@@ -295,7 +295,7 @@ const msgCancel=a=>`Hola${cfg().directorName?' '+cfg().directorName:''}, soy ${s
 
 const msgHoras=(v,h)=>`${holaDir()}, soy ${stName(v.student)}. ${h>0?`Volví del vuelo de ${fmtB(v)} en el ${acName(v.aircraft)}, con ${inName(v.instructor)}. Volé ${hs(h)}. Podés poner el monto acá:`:`El vuelo de ${fmtB(v)} en el ${acName(v.aircraft)}, con ${inName(v.instructor)}, no se hizo. Lo ves acá:`} ${linkDe('escuela')}`;
 const msgPago=x=>`Hola ${stName(x.student)}, ${x.tipo==='tarde'?`cancelaste con menos de ${PLAZO} horas el vuelo de ${fmtB(x)} en el ${acName(x.aircraft)}`:`tu vuelo de ${fmtB(x)} en el ${acName(x.aircraft)} fue de ${hs(x.horas)}`}. Son ${plata(x.monto,x.moneda)}. Podés transferir al alias ${x.alias}${x.titular?', a nombre de '+x.titular:''}. Cuando lo hagas, tocá "Ya transferí" acá: ${linkDe('alumno')}#mis`;
-const msgTransferi=x=>`${holaDir()}, soy ${stName(x.student)}. Ya transferí ${plata(x.monto,x.moneda)} por el vuelo de ${fmtB(x)} en el ${acName(x.aircraft)}. Lo confirmás acá: ${linkDe('escuela')}`;
+const msgTransferi=x=>`${holaDir()}, soy ${stName(x.student)}. Ya transferí ${plata(x.monto,x.moneda)} por el vuelo de ${fmtB(x)} en el ${acName(x.aircraft)}. Te dejé el comprobante en la app. Lo confirmás acá: ${linkDe('escuela')}`;
 const blocks=c=>{const o=[],cl=toMin(c.close);for(let m=toMin(c.open);m+c.blockMin<=cl&&o.length<40;m+=c.blockMin)o.push(m);return o};
 const blockedOn=d=>cfg().blocked.find(b=>b.date===d);
 const all=()=>[...S.slots.values()];
@@ -452,8 +452,8 @@ function vMis(){
   /* La escuela no lo pudo dar, o lo canceló: queda a la vista hasta que el alumno lo cierra. */
   for(const [ref,d] of S.decs)if(d.student===S.me&&d.status==='rechazado'&&d.cancelo!=='alumno'&&faltaEmpezar(d)&&S.peds.get(S.me)?.turnos?.[ref.split('~')[1]])
     h+=card(`<h3>${d.cancelo==='escuela'?'La escuela canceló este turno':'No se pudo aprobar este turno'}</h3><p>${esc(fmtB(d))} · <b>${esc(acName(d.aircraft))}</b></p><div class="row"><button class="btn sec sm" data-act="tab" data-v="reservar">Elegir otro horario</button><button class="btn ghost sm" data-act="cerrarno" data-id="${esc(ref)}">Listo</button></div>`);
-  for(const x of enCurso('pagar'))h+=`<div class="card pago"><h3>Tenés para pagar ${esc(plata(x.monto,x.moneda))}</h3><p>${esc(fmtB(x))} · <b>${esc(acName(x.aircraft))}</b> · ${x.tipo==='tarde'?`cancelado con menos de ${PLAZO} horas`:esc(hs(x.horas))}</p><p>Alias: <b class="clave">${esc(x.alias)}</b>${x.titular?`<br>A nombre de ${esc(x.titular)}`:''}</p><div class="row"><button class="btn sec" data-act="copiaralias" data-id="${esc(x.ref)}">Copiar alias</button><button class="btn pri" data-act="transferi" data-id="${esc(x.ref)}">Ya transferí</button></div></div>`;
-  for(const x of enCurso('transferido'))h+=card(`<h3>Avisaste que transferiste ${esc(plata(x.monto,x.moneda))}</h3><p class="mut">${esc(fmtB(x))}. ${esc(cap(dirName()))} lo marca como cobrado cuando lo ve en su cuenta.</p>`);
+  for(const x of enCurso('pagar'))h+=`<div class="card pago"><h3>Tenés para pagar ${esc(plata(x.monto,x.moneda))}</h3><p>${esc(fmtB(x))} · <b>${esc(acName(x.aircraft))}</b> · ${x.tipo==='tarde'?`cancelado con menos de ${PLAZO} horas`:esc(hs(x.horas))}</p><p>Alias: <b class="clave">${esc(x.alias)}</b>${x.titular?`<br>A nombre de ${esc(x.titular)}`:''}</p>${comprobantes(x.ref).map(archivoHTML).join('')}<div class="row" style="margin-bottom:12px">${S.adj['pago-'+x.ref]?`<span>Comprobante: <b>${esc(S.adj['pago-'+x.ref].name||'captura')}</b></span>`:''}<label class="btn ghost sm">${S.adj['pago-'+x.ref]?'Cambiar':(comprobantes(x.ref).length?'Adjuntar otro comprobante':'Adjuntar comprobante (captura o PDF)')}<input type="file" accept="image/*,application/pdf" data-act="adjuntar" data-id="pago-${esc(x.ref)}"></label></div><div class="row"><button class="btn sec" data-act="copiaralias" data-id="${esc(x.ref)}">Copiar alias</button><button class="btn pri" data-act="transferi" data-id="${esc(x.ref)}"${S.subiendo?' disabled':''}>${S.subiendo===x.ref?'Enviando…':'Ya transferí'}</button></div>${S.adj['pago-'+x.ref]||comprobantes(x.ref).length?'':'<p class="mut" style="margin:10px 0 0">Para avisar que transferiste hace falta el comprobante.</p>'}</div>`;
+  for(const x of enCurso('transferido'))h+=card(`<h3>Avisaste que transferiste ${esc(plata(x.monto,x.moneda))}</h3><p class="mut">${esc(fmtB(x))}. ${esc(cap(dirName()))} lo marca como cobrado cuando lo ve en su cuenta.</p>${comprobantes(x.ref).map(archivoHTML).join('')}<div class="row">${subirBtn('',comprobantes(x.ref).length?'Sumar otro comprobante':'Sumar el comprobante','btn sec sm',x.ref)}</div>`);
   for(const a of sinHoras()){const id='hv-'+a.ref;h+=`<div class="card volo"><h3>¿Cuántas horas volaste?</h3><p>${esc(fmtB(a))} · <b>${esc(acName(a.aircraft))}</b> · con ${esc(inName(a.instructor))}</p><label class="f">Horas de vuelo. Una hora y media se escribe 1,5<input id="${esc(id)}" data-keep inputmode="decimal" placeholder="1,5"></label><div class="row" style="margin-bottom:12px">${S.adj[a.ref]?`<span>Libro azul: <b>${esc(S.adj[a.ref].name||'foto')}</b></span>`:''}<label class="btn ghost sm">${S.adj[a.ref]?'Cambiar':'Foto del libro azul'}<input type="file" accept="image/*,application/pdf" data-act="adjuntar" data-id="${esc(a.ref)}"></label></div><div class="row"><button class="btn pri" data-act="horas" data-id="${esc(a.ref)}">Guardar horas</button><button class="btn ghost" data-act="horas" data-v="0" data-id="${esc(a.ref)}">No volé</button></div></div>`}
   const mine=myActive().filter(a=>!S.vuelos.has(a.ref)&&!sinHoras().some(x=>x.ref===a.ref)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
   if(!mine.length)h+=card('<div class="empty"><h3>No tenés turnos pedidos</h3><p class="mut">Elegí un día y un avión libre.</p><button class="btn sec" data-act="tab" data-v="reservar">Pedir un turno</button></div>');
@@ -467,7 +467,7 @@ function vMis(){
   }
   const vol=hechos();
   if(vol.length)h+=card(`<h3>Mis horas de vuelo: ${esc(hs(suma(vol)))}</h3>${vol.map(v=>vueloItem(v,inName(v.instructor))).join('')}`);
-  const docs=sueltos(S.me);
+  const docs=[...sueltos(S.me),...compSueltos()];
   if(S.mode==='live')h+=det('docs','Mis documentos'+(docs.length?` (${docs.length})`:''),`<p class="mut">Fotos o PDF que no son de un vuelo. Los ven solo vos y la escuela.</p>${docs.map(archivoHTML).join('')}<div class="row" style="margin-top:10px">${subirBtn('','Cargar foto o PDF')}</div>`);
   h+=`<details class="card" data-k="misdatos" ${S.open.misdatos?'open':''}><summary>Mis datos</summary><div><p class="mut">El director los usa para avisarte cuando aprueba tu turno.</p><div class="g2"><label class="f">Nombre<input id="myname" data-keep autocomplete="name" value="${esc(S.myc?.name||'')}"></label><label class="f">WhatsApp${telOpcional()}<input id="myphone" data-keep inputmode="tel" autocomplete="tel" placeholder="261 123 4567" value="${esc(S.myc?.phone||'')}"></label></div><button class="btn sec sm" data-act="savemy">Guardar</button></div></details>`;
   return h;
@@ -503,10 +503,14 @@ function saveStaff(id,v){
 
 /* Fotos y PDF, comentarios y ficha de cada vuelo. La misma ficha sirve en las tres apps: cada una muestra lo que le corresponde. */
 const archivosDe=ref=>lista(S.archivos).filter(x=>x.vuelo===ref).sort((a,b)=>a.ref.localeCompare(b.ref));
-const sueltos=u=>lista(S.archivos).filter(x=>!x.vuelo&&x.student===u).sort((a,b)=>b.ref.localeCompare(a.ref));
+const sueltos=u=>lista(S.archivos).filter(x=>!x.vuelo&&!x.cobro&&x.student===u).sort((a,b)=>b.ref.localeCompare(a.ref));
+const comprobantes=ref=>lista(S.archivos).filter(x=>x.cobro===ref).sort((a,b)=>a.ref.localeCompare(b.ref));
+const abierto=ref=>['pagar','transferido'].includes(S.cobros.get(ref)?.estado);
+/* Los de una cancelación ya cerrada no tienen ficha de vuelo: el alumno los encuentra en sus documentos. */
+const compSueltos=()=>lista(S.archivos).filter(x=>x.cobro&&!abierto(x.cobro)&&!S.vuelos.has(x.cobro));
 const kb=n=>n>=1e6?fmtN(n/1e6)+' MB':Math.max(1,Math.round(n/1000))+' KB';
-const subirBtn=(ref,txt,cls='btn sec sm')=>S.subiendo===(ref||'suelto')?'<span class="mut">Subiendo…</span>':`<label class="${cls}">${txt}<input type="file" accept="image/*,application/pdf" data-act="archivo" data-id="${esc(ref)}"></label>`;
-const archivoHTML=x=>`<div class="item"><div class="nm"><b>${x.tipo==='application/pdf'?'PDF':'Foto'}</b><small>${esc(x.nombre)} · ${esc(kb(x.peso))}</small></div><button class="btn sec sm" data-act="verarch" data-id="${esc(x.ref)}">Ver</button>${x.student===S.me&&APP==='alumno'?`<button class="btn ghost sm" data-act="borrararch" data-id="${esc(x.ref)}">${S.borrar===x.ref?'¿Quitar?':'Quitar'}</button>`:''}</div>`;
+const subirBtn=(ref,txt,cls='btn sec sm',cobro='')=>S.subiendo===(cobro||ref||'suelto')?'<span class="mut">Subiendo…</span>':`<label class="${cls}">${txt}<input type="file" accept="image/*,application/pdf" data-act="archivo" data-id="${esc(ref)}" data-cobro="${esc(cobro)}"></label>`;
+const archivoHTML=x=>`<div class="item"><div class="nm"><b>${x.cobro?'Comprobante':x.tipo==='application/pdf'?'PDF':'Foto'}</b><small>${esc(x.nombre)} · ${esc(kb(x.peso))}</small></div><button class="btn sec sm" data-act="verarch" data-id="${esc(x.ref)}">Ver</button>${x.student===S.me&&APP==='alumno'&&(!x.cobro||S.cobros.get(x.cobro)?.estado==='pagar')?`<button class="btn ghost sm" data-act="borrararch" data-id="${esc(x.ref)}">${S.borrar===x.ref?'¿Quitar?':'Quitar'}</button>`:''}</div>`;
 const estadoCobro=x=>!x?'Esperando el monto':x.estado==='pendiente'?'Falta decidir si se cobra':x.estado==='sincargo'?'Sin cargo':plata(x.monto,x.moneda)+' · '+{pagar:'para pagar',transferido:'transferido',cobrado:'pagado'}[x.estado];
 /* Un renglón por vuelo; al tocarlo se abre la ficha. "con" es la otra persona del vuelo. */
 const vueloItem=(v,con)=>{const f=archivosDe(v.ref).length,cm=[v.nota,S.vals.get(v.ref)?.texto].filter(Boolean).length;return `<button class="item" data-act="vervuelo" data-id="${esc(v.ref)}"><span class="nm"><b>${v.horas>0?esc(hs(v.horas)):'No se voló'} · ${esc(acName(v.aircraft))}</b><small>${esc(fmtB(v))}${con?' · con '+esc(con):''}</small><small>${[APP==='instructor'?'':esc(estadoCobro(S.cobros.get(v.ref))),f?f+(f>1?' archivos':' archivo'):'',cm?cm+(cm>1?' comentarios':' comentario'):''].filter(Boolean).join(' · ')}</small></span></button>`};
@@ -514,6 +518,7 @@ function vueloHTML(){
   const ref=S.vuelo,v=S.vuelos.get(ref);if(!v)return '<h3 id="stitle">Vuelo</h3><p class="mut">Cargando…</p><button class="btn ghost full" data-act="close">Cerrar</button>';
   const fs=archivosDe(ref),val_=S.vals.get(ref)?.texto||'',al=APP==='alumno',ins=APP==='instructor',area=(id,txt,act)=>`<textarea id="${id}" data-keep rows="4" maxlength="1000" aria-label="Comentario">${esc(txt)}</textarea><button class="btn sec sm" data-act="${act}" data-id="${esc(ref)}" style="margin-top:8px">Guardar comentario</button>`;
   return `<h3 id="stitle">${v.horas>0?'Vuelo de '+esc(hs(v.horas)):'Vuelo que no se hizo'}</h3><div class="sum"><div><small>Día</small><b>${esc(fmtB(v))}</b></div><div><small>Avión</small><b>${esc(acName(v.aircraft))}</b></div>${al?'':`<div><small>Alumno</small><b>${esc(APP==='escuela'?stName(v.student):v.name)}</b></div>`}${ins?'':`<div><small>Instructor</small><b>${esc(inName(v.instructor))}</b></div><div><small>Cobro</small><b>${esc(estadoCobro(S.cobros.get(ref)))}</b></div>`}</div>`+
+    (!ins&&comprobantes(ref).length?`<h4>Comprobante de pago</h4>${comprobantes(ref).map(archivoHTML).join('')}`:'')+
     `<h4>Libro azul</h4>${fs.map(archivoHTML).join('')||`<p class="mut">${al?'Sacale una foto a la página de este vuelo.':'El alumno todavía no cargó la página.'}</p>`}${al?`<div class="row">${subirBtn(ref,fs.length?'Agregar otra foto o PDF':'Cargar foto o PDF')}</div>`:''}`+
     `<h4>Comentario del instructor</h4>${ins?'<p class="mut">Lo leen el alumno y la escuela.</p>'+area('nota-'+ref,v.nota||'','nota'):v.nota?`<p class="cita">${esc(v.nota)}</p>`:'<p class="mut">Todavía no hay.</p>'}`+
     (al?'<h4>Tu comentario del vuelo</h4><p class="mut">Lo lee solo la escuela.</p>'+area('val-'+ref,val_,'valorar'):APP==='escuela'?`<h4>Comentario del alumno</h4>${val_?`<p class="cita">${esc(val_)}</p>`:'<p class="mut">Todavía no hay.</p>'}<p class="mut">El instructor no lo ve.</p>`:'')+
@@ -540,7 +545,7 @@ function vTablero(){
     const al=F.tipo==='student',n=al?stName(F.id):inName(F.id),todos=lista(S.vuelos).filter(v=>enMes(v)&&de(v)).sort(recientes),tardes=C.filter(x=>x.tipo==='tarde').sort(recientes),docs=al?sueltos(F.id):[];
     h=`<div class="row" style="margin-bottom:12px"><button class="btn ghost sm" data-act="ficha">‹ Volver al tablero</button></div><h3 style="font-size:30px;margin-bottom:10px">${esc(n)}</h3>`+h+(al?plataHTML():`<div class="datos d2">${dato(hs(suma(V)),'como instructor')}${dato(V.length,'vuelos')}</div>`);
     h+=card(`<h3>Vuelos</h3>${todos.map(v=>vueloItem(v,al?inName(v.instructor):stName(v.student))).join('')||'<p class="mut">Todavía no hay vuelos con horas cargadas.</p>'}`);
-    if(tardes.length)h+=card(`<h3>Canceló con menos de ${PLAZO} horas</h3>`+tardes.map(x=>`<div class="item"><div class="nm"><b>${esc(fmtB(x))} · ${esc(acName(x.aircraft))}</b><small>${esc(al?estadoCobro(x):stName(x.student))}</small></div></div>`).join(''));
+    if(tardes.length)h+=card(`<h3>Canceló con menos de ${PLAZO} horas</h3>`+tardes.map(x=>`<div class="item"><div class="nm"><b>${esc(fmtB(x))} · ${esc(acName(x.aircraft))}</b><small>${esc(al?estadoCobro(x):stName(x.student))}</small></div></div>${al?comprobantes(x.ref).map(archivoHTML).join(''):''}`).join(''));
     if(al)h+=card(`<h3>Documentos</h3>${docs.map(archivoHTML).join('')||'<p class="mut">No cargó documentos sueltos.</p>'}`);
     return h;
   }
@@ -556,7 +561,7 @@ function vTablero(){
 function cobrosHTML(){
   let h='';const av=S.pago&&S.cobros.get(S.pago);
   if(av&&av.estado==='pagar'){const x={...av,ref:S.pago};h+=card(`<h3 id="aviso">Avisale a ${esc(stName(x.student))}</h3><p>${esc(plata(x.monto,x.moneda))}, al alias <b>${esc(x.alias)}</b>.</p><p class="note">El mensaje no sale solo: tocá el botón y envialo en WhatsApp.</p>${waBtn(wa(stPhone(x.student),msgPago(x)),'Mandar el monto a '+stName(x.student),'btn wa full')}<button class="btn ghost full" data-act="cerrarpago" style="margin-top:16px">Listo</button>`)}
-  for(const x of enCurso('transferido'))h+=`<div class="card req"><h3>${esc(stName(x.student))} avisó que transfirió ${esc(plata(x.monto,x.moneda))}</h3><div>${esc(fmtB(x))} · <b>${esc(acName(x.aircraft))}</b></div><p class="mut">Fijate en tu cuenta antes de marcarlo.</p><div class="row"><button class="btn pri" data-act="cobro" data-v="cobrado" data-id="${esc(x.ref)}">Cobrado</button><button class="btn ghost" data-act="cobro" data-v="pagar" data-id="${esc(x.ref)}">Todavía no llegó</button></div></div>`;
+  for(const x of enCurso('transferido'))h+=`<div class="card req"><h3>${esc(stName(x.student))} avisó que transfirió ${esc(plata(x.monto,x.moneda))}</h3><div>${esc(fmtB(x))} · <b>${esc(acName(x.aircraft))}</b></div>${comprobantes(x.ref).map(archivoHTML).join('')||'<p class="mut">No mandó comprobante.</p>'}<p class="mut">Fijate en tu cuenta antes de marcarlo.</p><div class="row"><button class="btn pri" data-act="cobro" data-v="cobrado" data-id="${esc(x.ref)}">Cobrado</button><button class="btn ghost" data-act="cobro" data-v="pagar" data-id="${esc(x.ref)}">Todavía no llegó</button></div></div>`;
   for(const x of porPoner()){
     const c=calculo(x),n=stName(x.student),f=(k,l,v,ph='')=>`<label class="f">${l}<input id="c${k}-${esc(x.ref)}" data-pre="${k}" data-id="${esc(x.ref)}" inputmode="decimal" placeholder="${ph}" value="${esc(v)}"></label>`;
     h+=`<div class="card req cobrar"><span class="badge">Para cobrar</span><h3>${esc(n)} ${x.tipo==='tarde'?`canceló con menos de ${PLAZO} horas`:x.horas>0?'voló '+esc(hs(x.horas)):'dice que no voló'}</h3><div>${esc(fmtB(x))} · <b>${esc(acName(x.aircraft))}</b> · ${esc(inName(x.instructor))}</div><div class="g2" style="margin-top:12px">${f('horas','Horas a cobrar',c.horas)}<label class="f">Moneda<select id="cmon-${esc(x.ref)}" data-act="premon" data-id="${esc(x.ref)}"><option value="USD">Dólares</option><option value="ARS"${c.mon==='ARS'?' selected':''}>Pesos</option></select></label>${c.mon==='ARS'?f('cot','Cotización del dólar',c.cot,'Pesos por dólar'):''}${f('monto',c.mon==='ARS'?'Total en pesos':'Total en dólares',c.monto)}</div><div class="row"><button class="btn pri" data-act="cobrar" data-id="${esc(x.ref)}">Cobrar</button><button class="btn ghost" data-act="cobro" data-v="sincargo" data-id="${esc(x.ref)}">No cobrar</button></div></div>`}
@@ -841,7 +846,7 @@ const TIPOS=[['gusta','Me gusta'],['problema','Algo falla'],['idea','Tengo una i
 function opinionHTML(){
   return `<h3 id="stitle">¿Qué te pareció?</h3><div class="chips">${TIPOS.map(([k,l])=>`<button class="chip" data-act="tipo" data-v="${k}" aria-pressed="${S.tipo===k}" style="padding:0 14px;min-height:44px">${l}</button>`).join('')}</div><label class="f">Contanos<textarea id="optexto" data-keep rows="4" maxlength="1000"></textarea></label>${S.smsg?note(esc(S.smsg)):''}<div class="stack-btn"><button class="btn pri" data-act="opinar">Enviar</button><button class="btn ghost" data-act="close">Cancelar</button></div>`;
 }
-const EV={abrir:'Abrió la app',instalar:'Tocó Instalar',instalada:'Instaló la app',empezar:'Tocó Entrar sin instalar',registro:'Se registró',ver:'Miró',elegir:'Eligió avión',abandono:'Cerró sin pedir',pedido:'Pidió turno',cancelado:'Canceló turno',tarde:'Canceló con menos de 24 horas',cobrado:'Marcó como cobrado',sincargo:'Decidió no cobrar',archivo:'Subió una foto o PDF',nota:'Comentó un vuelo',horas:'Cargó las horas voladas',novolo:'Avisó que no voló',monto:'Puso el monto a cobrar',transfirio:'Avisó que transfirió',nollego:'Marcó que el pago no llegó',aprobado:'Asignó instructor',baja:'Canceló un vuelo confirmado',rechazado:'Rechazó turno',whatsapp:'Tocó WhatsApp',entro:'Entró con su código',cambio:'Cambió el instructor',confirmo:'Confirmó el vuelo',nopuede:'Avisó que no puede',error:'Vio un error'};
+const EV={abrir:'Abrió la app',instalar:'Tocó Instalar',instalada:'Instaló la app',empezar:'Tocó Entrar sin instalar',registro:'Se registró',ver:'Miró',elegir:'Eligió avión',abandono:'Cerró sin pedir',pedido:'Pidió turno',cancelado:'Canceló turno',tarde:'Canceló con menos de 24 horas',cobrado:'Marcó como cobrado',sincargo:'Decidió no cobrar',archivo:'Subió una foto o PDF',comprobante:'Sumó el comprobante de la transferencia',nota:'Comentó un vuelo',horas:'Cargó las horas voladas',novolo:'Avisó que no voló',monto:'Puso el monto a cobrar',transfirio:'Avisó que transfirió',nollego:'Marcó que el pago no llegó',aprobado:'Asignó instructor',baja:'Canceló un vuelo confirmado',rechazado:'Rechazó turno',whatsapp:'Tocó WhatsApp',entro:'Entró con su código',cambio:'Cambió el instructor',confirmo:'Confirmó el vuelo',nopuede:'Avisó que no puede',error:'Vio un error'};
 const cuando=ms=>new Date(ms).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
 /* La primera letra de la sesión dice desde qué app se hizo. */
 const appDe=x=>x.app||({e:'escuela',i:'instructor'}[String(x.ses||'')[0]]||'alumno');
@@ -873,14 +878,14 @@ async function achicar(f){
   throw new Error('formato');
 }
 /* ref vacío: documento suelto, que ven solo el alumno y la escuela. */
-async function subirArchivo(f,ref){
-  if(!f||S.subiendo)return false;S.subiendo=ref||'suelto';if(!ref)S.open.docs=true;render();let ok=false;
+async function subirArchivo(f,ref,cobro=''){
+  if(!f||S.subiendo)return false;S.subiendo=cobro||ref||'suelto';if(!ref&&!cobro)S.open.docs=true;render();let ok=false;
   try{
     const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name||''),b=pdf?f:await achicar(f);if(b.size>D.archivo.max)throw new Error('grande');
     const datos=new Uint8Array(await b.arrayBuffer());if(pdf&&!String.fromCharCode(...datos.slice(0,1024)).includes('%PDF'))throw new Error('formato');
     const nombre=(f.name||'foto').replace(/\.[^.]*$/,'').slice(0,100)+(pdf?'.pdf':'.jpg');
-    await Promise.race([D.archivo.subir(rid('a'),{student:S.me,vuelo:ref,instructor:ref?S.vuelos.get(ref).instructor:'',nombre,tipo:pdf?'application/pdf':'image/jpeg'},datos),new Promise((_,no)=>setTimeout(()=>no(new Error('lento')),120000))]);
-    ok=true;anotar('archivo',ref?queVuelo(S.vuelos.get(ref)):'Documento suelto');toast(pdf?'PDF guardado.':'Foto guardada.');
+    const id=rid('a');await Promise.race([D.archivo.subir(id,{student:S.me,vuelo:ref,instructor:ref?S.vuelos.get(ref).instructor:'',nombre,tipo:pdf?'application/pdf':'image/jpeg',...(cobro?{cobro}:{})},datos),new Promise((_,no)=>setTimeout(()=>no(new Error('lento')),120000))]);
+    ok=id;anotar(cobro?'comprobante':'archivo',cobro?queVuelo(S.cobros.get(cobro)):ref?queVuelo(S.vuelos.get(ref)):'Documento suelto');toast(pdf?'PDF guardado.':'Foto guardada.');
   }catch(e){toast(errText(e))}
   S.subiendo='';render();return ok;
 }
@@ -969,7 +974,15 @@ const A={
       ultimoPaso(h?'Horas guardadas':'Listo, quedó como no volado',msgHoras(a,h));if(S.sheet!=='paso')toast('Listo. La escuela ya lo ve.')}
     catch(e){toast(errText(e))}S.busy=false;render()},
   copiaralias:async t=>{const x=S.cobros.get(t.dataset.id);try{await navigator.clipboard.writeText(x.alias);toast('Alias copiado.')}catch(e){toast('Mantené apretado el alias para copiarlo.')}},
-  transferi:async t=>{const ref=t.dataset.id,x=S.cobros.get(ref);if(!x)return;try{await D.doc('cobros/'+ref).sellar({estado:'transferido'},'transfAt');anotar('transfirio',queVuelo(x));ultimoPaso('Listo, quedó avisado',msgTransferi(x));if(S.sheet!=='paso')toast('Listo. La escuela ya lo ve.')}catch(e){toast(errText(e))}render()},
+  transferi:async t=>{
+    const ref=t.dataset.id,x=S.cobros.get(ref),k='pago-'+ref,f=S.adj[k];if(!x||S.subiendo)return;
+    if(!f&&!comprobantes(ref).length){toast('Primero adjuntá la captura o el PDF de la transferencia.');return}
+    /* Primero sube el comprobante: si falla, el aviso no sale y el archivo elegido queda para reintentar. */
+    const id=f?await subirArchivo(f,'',ref):comprobantes(ref).at(-1).ref;if(!id)return;delete S.adj[k];
+    try{
+      await D.doc('cobros/'+ref).sellar({estado:'transferido',comprobante:id},'transfAt');anotar('transfirio',queVuelo(x));
+      ultimoPaso('Listo, quedó avisado',msgTransferi(x));if(S.sheet!=='paso')toast('Listo. La escuela ya lo ve.');
+    }catch(e){toast(errText(e))}render()},
   savepagos:async()=>{const p={ars:val('pars'),usd:val('pusd'),titular:val('ptit').slice(0,80)};if([p.ars,p.usd].some(a=>a&&!/^[A-Za-z0-9.\-]{6,22}$/.test(a))){toast('Revisá el alias o CBU: van de 6 a 22 letras, números, puntos o guiones.');return}try{await D.doc('staff/pagos').set(p);clr('pars','pusd','ptit');toast('Guardado.')}catch(e){toast(errText(e))}render()},
   cerrarno:async t=>{try{await saveTurnos(T=>{delete T[t.dataset.id.split('~')[1]]})}catch(e){toast(errText(e))}render()},
   cerrarbaja:async t=>{const a=S.gone.find(x=>x.ref===t.dataset.id);if(!a)return;try{await decide(a,{status:'rechazado',decided:Date.now(),cancelo:'alumno',tarde:tarde(a,a.cancelado),instructor:a.instructor})}catch(e){toast(errText(e))}render()},
@@ -1004,7 +1017,7 @@ const A={
 document.addEventListener('click',e=>{const w=e.target.closest('a.wa');if(w)anotar('whatsapp',S.tab);if(w&&S.sheet==='paso')setTimeout(A.close,300);const av=e.target.closest('[data-avise]');if(av){const ref=av.dataset.avise,i=S.slots.get(ref)?.instructor;if(i)saveTurnosEsc(t=>{t.ok[ref]=i}).then(render,()=>{})}const t=e.target.closest('[data-act]');if(!t||t.tagName==='SELECT'||(t.tagName==='INPUT'))return;const f=A[t.dataset.act];if(f){e.preventDefault();f(t)}});
 document.addEventListener('change',e=>{const t=e.target,a=t.dataset?.act;
   if(a==='adjuntar'){if(t.files[0])S.adj[t.dataset.id]=t.files[0];render()}
-  else if(a==='archivo'){const f=t.files[0];t.value='';subirArchivo(f,t.dataset.id)}
+  else if(a==='archivo'){const f=t.files[0];t.value='';subirArchivo(f,t.dataset.id,t.dataset.cobro)}
   else if(a==='mes'){S.mes=t.value;render()}
   else if(a==='premon'){const id=t.dataset.id;S.pre[id]={...S.pre[id],mon:t.value};delete S.pre[id].monto;render()}
   else if(a==='pickins'){S.pick[t.dataset.id]=t.value}
