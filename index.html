@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1b66">
-<title>Modo avión · Turnos de vuelo</title>
+<title>MDO Avión · Turnos de vuelo</title>
 <meta name="description" content="Pedí tu turno de vuelo desde el celular.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="Modo avión">
+<meta name="apple-mobile-web-app-title" content="MDO Avión">
 <meta property="og:image" content="https://andywar2401.github.io/icons/icon-512.png">
-<meta property="og:title" content="Modo avión · Turnos de vuelo">
+<meta property="og:title" content="MDO Avión · Turnos de vuelo">
 <meta property="og:description" content="Pedí tu turno de vuelo desde el celular.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
@@ -30,10 +30,7 @@ header.top{position:relative;overflow:hidden;isolation:isolate;color:#fff;backgr
 header.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#5ee1ff,#3c54c6,transparent);opacity:.9}
 header.top .skybg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .logo{display:flex;align-items:center;gap:12px}
-.logo img{width:104px;height:auto;padding:7px 9px;border-radius:12px;background:#fff;flex:none}
-.logo .wm{font:700 31px/.9 "Barlow Condensed",sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#fff}
-.logo .wm span{color:#6fdcff;text-shadow:0 0 14px rgb(94 225 255/.6)}
-@media(max-width:400px){.logo{gap:8px}.logo img{width:84px;padding:6px 7px}.logo .wm{font-size:24px}}
+.logo img{width:132px;height:auto;padding:7px 9px;border-radius:12px;background:#fff;flex:none}
 .demo{background:var(--card);border-radius:14px;padding:10px 12px;margin:0 0 12px}
 .demo b{display:block;font-size:14px;margin-bottom:6px}
 .demo .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -168,7 +165,7 @@ nav.bar .dot{position:absolute;top:6px;left:calc(50% + 8px);background:var(--acc
   <svg class="skybg" viewBox="0 0 400 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><pattern id="grd" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#8fb2ff" stroke-opacity=".09"/></pattern><linearGradient id="hz" x1="0" x2="1"><stop offset="0" stop-color="#5ee1ff" stop-opacity="0"/><stop offset=".5" stop-color="#5ee1ff" stop-opacity=".7"/><stop offset="1" stop-color="#5ee1ff" stop-opacity="0"/></linearGradient></defs><rect width="400" height="320" fill="url(#grd)"/><g fill="none" stroke="#8fd8ff"><circle cx="330" cy="150" r="120" stroke-opacity=".25"/><circle cx="330" cy="150" r="84" stroke-opacity=".14" stroke-dasharray="3 6"/><path d="M450.0 150.0L438.0 150.0M448.2 170.8L442.3 169.8M442.8 191.0L437.1 189.0M433.9 210.0L423.5 204.0M421.9 227.1L417.3 223.3M407.1 241.9L403.3 237.3M390.0 253.9L384.0 243.5M371.0 262.8L369.0 257.1M350.8 268.2L349.8 262.3M330.0 270.0L330.0 258.0M309.2 268.2L310.2 262.3M289.0 262.8L291.0 257.1M270.0 253.9L276.0 243.5M252.9 241.9L256.7 237.3M238.1 227.1L242.7 223.3M226.1 210.0L236.5 204.0M217.2 191.0L222.9 189.0M211.8 170.8L217.7 169.8M210.0 150.0L222.0 150.0M211.8 129.2L217.7 130.2M217.2 109.0L222.9 111.0M226.1 90.0L236.5 96.0M238.1 72.9L242.7 76.7M252.9 58.1L256.7 62.7M270.0 46.1L276.0 56.5M289.0 37.2L291.0 42.9M309.2 31.8L310.2 37.7M330.0 30.0L330.0 42.0M350.8 31.8L349.8 37.7M371.0 37.2L369.0 42.9M390.0 46.1L384.0 56.5M407.1 58.1L403.3 62.7M421.9 72.9L417.3 76.7M433.9 90.0L423.5 96.0M442.8 109.0L437.1 111.0M448.2 129.2L442.3 130.2" stroke-opacity=".35"/><path d="M330 22l-6 -10h12z" fill="#5ee1ff" fill-opacity=".7" stroke="none"/></g><path d="M0 238 H400" stroke="url(#hz)" stroke-width="1.5"/><path d="M-10 290 C120 250 220 180 420 70" stroke="#5ee1ff" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="6 8" fill="none"/><g fill="#5ee1ff"><circle cx="118" cy="252" r="3"/><circle cx="262" cy="160" r="3"/><circle cx="380" cy="86" r="3"/></g><g fill="#9fe9ff" fill-opacity=".55" font-family="Barlow,sans-serif" font-size="9" letter-spacing="1.5"><text x="126" y="248">SADF</text><text x="270" y="156">FL045</text></g></svg>
   <div class="wrap">
     <div class="brand">
-      <div class="t"><div class="logo" aria-hidden="true"><img src="icons/logo.png" alt="" width="480" height="184"><span class="wm">Modo <span>avión</span></span></div><h1>Modo avión · Turnos de vuelo</h1><small id="hello">Turnos de vuelo</small></div>
+      <div class="t"><div class="logo" aria-hidden="true"><img src="icons/logo.png" alt="" width="480" height="184"></div><h1>MDO Avión · Turnos de vuelo</h1><small id="hello">Turnos de vuelo</small></div>
       <button class="cel" data-act="cel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v6M9 10h6"/></svg>Instalar app</button>
     </div>
     <div class="kick">Instrucción · Piloto privado</div>
@@ -464,7 +461,7 @@ const dib=i=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const INSTALADA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const homeLink=()=>new URL('./',location.href).href;
 function celHTML(){
-  if(S.install)return `<h3 id="stitle">Instalar Modo avión</h3><p>Se agrega un ícono a la pantalla de inicio que abre directo en Reservar.</p><div class="stack-btn"><button class="btn pri" data-act="install">Instalar</button><button class="btn ghost" data-act="close">Ahora no</button></div>`;
+  if(S.install)return `<h3 id="stitle">Instalar MDO Avión</h3><p>Se agrega un ícono a la pantalla de inicio que abre directo en Reservar.</p><div class="stack-btn"><button class="btn pri" data-act="install">Instalar</button><button class="btn ghost" data-act="close">Ahora no</button></div>`;
   const link=t=>`<h3 id="stitle">${t}</h3><input id="homelink" aria-label="Link de la app" readonly value="${esc(homeLink())}"><div class="stack-btn"><button class="btn pri" data-act="copylink">Copiar link</button><button class="btn ghost" data-act="close">Cerrar</button></div>`;
   if(esIphone&&!SAFARI)return link('Abrí este link en Safari para instalarla');
   if(esIphone)return `<div class="ios"><h3 id="stitle">Tocá ${dib(DONDE.i)} acá abajo</h3><p>${DONDE.i==='compartir'?'Después':'Después <b>Compartir</b>,'} <b>Agregar a inicio</b> y <b>Agregar</b>.</p>${DONDE.i==='menu'?'<p class="mut">¿No lo ves? Mantené apretada la dirección y tocá Compartir.</p>':''}<button class="btn ghost sm" data-act="close">Cerrar</button><svg class="fle" style="left:${DONDE.x}%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v17M5 13l7 7 7-7"/></svg></div>`;
@@ -694,7 +691,7 @@ function start(h){
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.install=e;if(S.sheet==='cel')render()});
-addEventListener('appinstalled',()=>{S.install=null;S.sheet='';toast('Listo: Modo avión ya está en tu pantalla de inicio.');render()});
+addEventListener('appinstalled',()=>{S.install=null;S.sheet='';toast('Listo: MDO Avión ya está en tu pantalla de inicio.');render()});
 start({});
 }
 </script>
