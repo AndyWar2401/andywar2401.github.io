@@ -723,6 +723,8 @@ function render(){
   if(fid){const el=document.getElementById(fid);if(el&&el!==document.activeElement){el.focus({preventScroll:true});try{if(fs!=null)el.setSelectionRange(fs,fs)}catch(e){}}}
   if(S.tab==='director'&&S.focusReq&&!S.scrolled){const el=document.getElementById('req-'+S.focusReq);if(el){S.scrolled=true;el.scrollIntoView({block:'center'})}}
   if(S.tab==='reservar'){const sel=days.querySelector('[aria-pressed=true]');if(sel&&!render.dayShown){render.dayShown=1;sel.scrollIntoView({inline:'nearest',block:'nearest'})}}
+  /* La pantalla puede redibujarse mientras la persona elige la foto: cada campo escucha por su cuenta para no perder el archivo. */
+  document.querySelectorAll('input[type=file]').forEach(el=>{el.onclick=()=>{S.eligiendo=el};el.onchange=()=>eligioArchivo(el)});
 }
 
 /* ---------- Acciones ---------- */
@@ -1015,10 +1017,14 @@ const A={
   mdel:t=>mutCfg(c=>{c.materials=c.materials.filter(m=>m.id!==t.dataset.id)})
 };
 document.addEventListener('click',e=>{const w=e.target.closest('a.wa');if(w)anotar('whatsapp',S.tab);if(w&&S.sheet==='paso')setTimeout(A.close,300);const av=e.target.closest('[data-avise]');if(av){const ref=av.dataset.avise,i=S.slots.get(ref)?.instructor;if(i)saveTurnosEsc(t=>{t.ok[ref]=i}).then(render,()=>{})}const t=e.target.closest('[data-act]');if(!t||t.tagName==='SELECT'||(t.tagName==='INPUT'))return;const f=A[t.dataset.act];if(f){e.preventDefault();f(t)}});
+function eligioArchivo(t){
+  const f=t.files[0];S.eligiendo=null;if(!f)return;
+  if(t.dataset.act==='adjuntar'){S.adj[t.dataset.id]=f;render();return}
+  if(S.subiendo){toast('Esperá a que termine de subir el otro archivo.');return}
+  t.value='';subirArchivo(f,t.dataset.id,t.dataset.cobro);
+}
 document.addEventListener('change',e=>{const t=e.target,a=t.dataset?.act;
-  if(a==='adjuntar'){if(t.files[0])S.adj[t.dataset.id]=t.files[0];render()}
-  else if(a==='archivo'){const f=t.files[0];t.value='';subirArchivo(f,t.dataset.id,t.dataset.cobro)}
-  else if(a==='mes'){S.mes=t.value;render()}
+  if(a==='mes'){S.mes=t.value;render()}
   else if(a==='premon'){const id=t.dataset.id;S.pre[id]={...S.pre[id],mon:t.value};delete S.pre[id].monto;render()}
   else if(a==='pickins'){S.pick[t.dataset.id]=t.value}
   else if(a==='aday'){if(t.value){S.adminDay=t.value;render()}}
