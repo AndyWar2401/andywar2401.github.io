@@ -47,7 +47,11 @@ header.top .skybg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .cel{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid #5ee1ff;background:rgb(255 255 255/.12);color:#fff;font:600 14px Barlow,sans-serif;cursor:pointer;flex:none}
 .cel[hidden]{display:none}
 #stitle svg{width:32px;height:32px;padding:5px;border-radius:8px;background:var(--sky);color:#fff;vertical-align:middle}
-.ios{padding-bottom:76px;position:relative}.fle{position:absolute;bottom:0;width:56px;height:56px;margin-left:-28px;color:var(--acc)}
+.ios{list-style:none;margin:0;padding:0;display:grid;gap:6px}.ios li{display:flex;align-items:center;gap:10px;line-height:1.2;padding-inline-end:28px}.ios .n{flex:none;width:14px;text-align:center}.ios svg{width:32px;height:32px;padding:6px;border-radius:8px;background:var(--sky);color:#fff;flex:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sheet.arr{align-items:flex-start}.sheet.arr .panel{border-radius:0 0 22px 22px;padding:12px 16px;position:relative}.sheet.arr p{margin:8px 0 0;font-size:14px}
+.cx{position:absolute;top:0;right:0;width:48px;height:48px;border:0;background:none;color:var(--mut);font-size:20px;cursor:pointer}
+.fle{position:fixed;bottom:12px;width:72px;height:72px;margin-left:-36px;padding:14px;border-radius:50%;background:var(--acc);color:#fff}
 @media(prefers-reduced-motion:no-preference){.fle{animation:fle 1s ease-in-out infinite alternate}}
 @keyframes fle{to{transform:translateY(10px)}}
 .port{display:grid;gap:12px;justify-items:center;padding:8px 0 16px}.port img{border-radius:26px;box-shadow:0 0 0 1px var(--line),0 8px 24px rgb(11 27 102/.18);margin-bottom:8px}
@@ -454,7 +458,7 @@ const loading=()=>S.slow?note('No puedo conectar con la agenda todavía. Revisá
 /* En iPhone ninguna página puede instalarse sola ni abrir la hoja con Agregar a inicio: solo se puede señalar dónde tocar. */
 const esIphone=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 const UA=navigator.userAgent,SAFARI=+(/Version\/(\d+)/.exec(UA)?.[1]||0)*!/CriOS|FxiOS|EdgiOS/.test(UA);
-const DIB={menu:'<path d="M4 6h16M4 12h16M4 18h10"/>',mas:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',puntos:'<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',compartir:'<path d="M12 15V3M8 7l4-4 4 4M8 10H5v11h14V10h-3"/>'};
+const DIB={menu:'<path d="M4 6h16M4 12h16M4 18h10"/>',agregar:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>',ok:'<path d="M5 12l5 5 9-10"/>',mas:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',puntos:'<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',compartir:'<path d="M12 15V3M8 7l4-4 4 4M8 10H5v11h14V10h-3"/>'};
 /* Dónde está Compartir en Safari: desde iOS 27, en el menú a la izquierda de la dirección; en iOS 26, en los tres puntos; antes, en la barra. x: dónde cae ese botón, a lo ancho. */
 const DONDE=SAFARI>=27?{i:'menu',x:30}:SAFARI===26?{i:'mas',x:86}:{i:'compartir',x:50};
 const dib=i=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DIB[i]}</svg>`;
@@ -464,7 +468,11 @@ function celHTML(){
   if(S.install)return `<h3 id="stitle">Instalar MDO Avión</h3><p>Se agrega un ícono a la pantalla de inicio que abre directo en Reservar.</p><div class="stack-btn"><button class="btn pri" data-act="install">Instalar</button><button class="btn ghost" data-act="close">Ahora no</button></div>`;
   const link=t=>`<h3 id="stitle">${t}</h3><input id="homelink" aria-label="Link de la app" readonly value="${esc(homeLink())}"><div class="stack-btn"><button class="btn pri" data-act="copylink">Copiar link</button><button class="btn ghost" data-act="close">Cerrar</button></div>`;
   if(esIphone&&!SAFARI)return link('Abrí este link en Safari para instalarla');
-  if(esIphone)return `<div class="ios"><h3 id="stitle">Tocá ${dib(DONDE.i)} acá abajo</h3><p>${DONDE.i==='compartir'?'Después':'Después <b>Compartir</b>,'} <b>Agregar a inicio</b> y <b>Agregar</b>.</p><p class="mut">¿No ves Agregar a inicio? En Compartir, tocá Ver más o bajá hasta Editar acciones.</p><button class="btn ghost sm" data-act="close">Cerrar</button><svg class="fle" style="left:${DONDE.x}%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v17M5 13l7 7 7-7"/></svg></div>`;
+  /* Va arriba de todo porque los menús de Safari tapan la mitad de abajo: así se lee mientras se tocan. */
+  if(esIphone){
+    const pasos=[...(DONDE.i==='compartir'?[]:[[DONDE.i,'Tocá este botón, abajo']]),['compartir','Tocá <b>Compartir</b>'],['agregar','En el menú nuevo, bajá hasta <b>Agregar a inicio</b>'],['ok','Tocá <b>Agregar</b>']];
+    return `<h3 id="stitle" class="vh">Instalar la app</h3><ol class="ios">${pasos.map(([i,t],n)=>`<li><b class="n">${n+1}</b>${dib(i)}<span>${t}</span></li>`).join('')}</ol><p class="mut">No es "Agregar a Marcadores". Si no aparece, tocá Ver más.</p><button class="cx" data-act="close" aria-label="Cerrar">✕</button><svg class="fle" style="left:${DONDE.x}%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v17M5 13l7 7 7-7"/></svg>`;
+  }
   if(/Android/.test(UA))return `<h3 id="stitle">Tocá ${dib('puntos')} arriba a la derecha</h3><p>Después <b>Agregar a la pantalla principal</b> (o <b>Instalar aplicación</b>) y confirmá.</p><div class="stack-btn"><button class="btn ghost" data-act="close">Cerrar</button></div>`;
   return link('Abrí este link en tu celular');
 }
@@ -507,7 +515,7 @@ function render(){
   m+=S.mode==='error'?'':S.mode==='loading'?'<p class="mut">Conectando…</p>':land?vPortada():reg?vRegistro():esAlumno()&&!S.mycReady?loading():({reservar:vReservar,mis:vMis,material:vMaterial,director:vDirector}[S.tab])();
   $('#main').innerHTML=m;
   const sh=$('#sheet');
-  if(S.sheet){$('#panel').innerHTML=sheetHTML();sh.hidden=false}else sh.hidden=true;
+  sh.classList.toggle('arr',S.sheet==='cel'&&esIphone&&SAFARI>0);if(S.sheet){$('#panel').innerHTML=sheetHTML();sh.hidden=false}else sh.hidden=true;
   for(const el of document.querySelectorAll('[data-keep]'))if(el.id in drafts)el.value=drafts[el.id];
   if(fid){const el=document.getElementById(fid);if(el&&el!==document.activeElement){el.focus({preventScroll:true});try{if(fs!=null)el.setSelectionRange(fs,fs)}catch(e){}}}
   if(S.tab==='director'&&S.focusReq&&!S.scrolled){const el=document.getElementById('req-'+S.focusReq);if(el){S.scrolled=true;el.scrollIntoView({block:'center'})}}
