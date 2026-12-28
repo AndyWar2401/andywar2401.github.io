@@ -265,22 +265,24 @@ const cfg=()=>S.cfg||norm({});
 const acOf=id=>cfg().aircraft.find(a=>a.id===id);
 const acName=id=>acOf(id)?.reg||id;
 const inName=id=>cfg().instructors.find(i=>i.id===id)?.name||'Instructor';
-const stName=uid=>uid===S.me?(S.myc?.name||'Vos'):(S.contacts[uid]?.name||'Alumno');
-const stPhone=uid=>uid===S.me?S.myc?.phone:S.contacts[uid]?.phone;
+/* Quien prueba las tres apps en un mismo navegador es a la vez alumno y escuela: ahí también va el nombre, nunca "Vos". */
+const stName=uid=>uid===S.me&&APP==='alumno'?(S.myc?.name||'Vos'):(S.contacts[uid]?.name||'Alumno');
+const stPhone=uid=>uid===S.me&&APP==='alumno'?S.myc?.phone:S.contacts[uid]?.phone;
 const fmtB=a=>cap(longDay(a.date))+' de '+a.start+' a '+a.end;
 const linkDe=app=>new URL(RAIZ+(app==='alumno'?'':app+'/'),location.href).href;
 const appLink=id=>linkDe('escuela')+'#r-'+id;
 const wa=(num,txt)=>{const n=digits(num);return n.length>=8?'https://wa.me/'+n+'?text='+encodeURIComponent(txt):''};
 const waBtn=(href,label,cls='btn wa sm')=>href?`<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`:'';
 const msgDirector=a=>{const c=cfg(),l=appLink(a.id);return `Hola${c.directorName?' '+c.directorName:''}, soy ${stName(a.student)}. Pedí un turno de vuelo: ${fmtB(a)} en el ${acName(a.aircraft)}.`+(l?` Para aprobarlo y elegir instructor: ${l}`:'')};
-const msgStudentOk=a=>`Hola ${stName(a.student)}, tu turno de vuelo quedó confirmado: ${fmtB(a)} en el ${acName(a.aircraft)}, con ${inName(a.instructor)}.`;
+const msgStudentOk=a=>`Hola ${stName(a.student)}, tu turno de vuelo quedó confirmado: ${fmtB(a)} en el ${acName(a.aircraft)}, con ${inName(a.instructor)}.`+(S.mode==='live'?` Lo ves acá: ${linkDe('alumno')}#mis`:'');
 const msgInstructor=a=>`Hola ${inName(a.instructor)}, tenés vuelo de instrucción: ${fmtB(a)} en el ${acName(a.aircraft)}, con ${stName(a.student)}.`+(S.mode==='live'?` Respondé acá si lo tomás o no: ${linkIns(a.instructor)}`:'');
 /* El link lleva el código de ese instructor: abre la app ya con sus vuelos. */
 const linkIns=id=>{const k=claveDe(id);return linkDe('instructor')+(k?'#c-'+k:'')};
 const msgInvita=(i,k)=>`Hola ${i.name}, esta es la app para ver y confirmar tus vuelos: ${linkIns(i.id)} Si la instalás en el celular, entrá con tu código: ${k}`;
-const msgLoTomo=a=>`Hola, confirmo el vuelo: ${fmtB(a)} en el ${acName(a.aircraft)}, con ${a.name}.`;
-const msgNoPuedo=a=>`Hola${cfg().directorName?' '+cfg().directorName:''}, soy ${inName(a.instructor)}. No puedo dar el vuelo de ${fmtB(a)} en el ${acName(a.aircraft)}, con ${a.name}.`;
-const msgStudentNo=a=>`Hola ${stName(a.student)}, tu pedido de turno de ${fmtB(a)} en el ${acName(a.aircraft)} no se pudo aprobar. Elegí otro horario en la app.`;
+const holaDir=()=>`Hola${cfg().directorName?' '+cfg().directorName:''}`;
+const msgLoTomo=a=>`${holaDir()}, soy ${inName(a.instructor)}. Confirmo el vuelo de ${fmtB(a)} en el ${acName(a.aircraft)}, con ${a.name}. Lo ves acá: ${linkDe('escuela')}`;
+const msgNoPuedo=a=>`${holaDir()}, soy ${inName(a.instructor)}. No puedo dar el vuelo de ${fmtB(a)} en el ${acName(a.aircraft)}, con ${a.name}. Asigná otro instructor acá: ${linkDe('escuela')}`;
+const msgStudentNo=a=>`Hola ${stName(a.student)}, tu pedido de turno de ${fmtB(a)} en el ${acName(a.aircraft)} no se pudo aprobar. Elegí otro horario`+(S.mode==='live'?` acá: ${linkDe('alumno')}#reservar`:' en la app.');
 const msgCancel=a=>`Hola${cfg().directorName?' '+cfg().directorName:''}, soy ${stName(a.student)}. Cancelé mi turno de ${fmtB(a)} en el ${acName(a.aircraft)}.`;
 
 const blocks=c=>{const o=[],cl=toMin(c.close);for(let m=toMin(c.open);m+c.blockMin<=cl&&o.length<40;m+=c.blockMin)o.push(m);return o};
