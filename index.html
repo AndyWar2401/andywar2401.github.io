@@ -49,10 +49,11 @@ header.top .skybg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .brand small{display:block;font-size:13px;letter-spacing:.04em;color:#c4d2ff;margin-top:6px}
 .cel{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid #5ee1ff;background:rgb(255 255 255/.12);color:#fff;font:600 14px Barlow,sans-serif;cursor:pointer;flex:none}
 .cel[hidden]{display:none}
-.como{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:14px}
-.como li{display:flex;gap:12px;align-items:flex-start}
-.como svg{width:44px;height:44px;padding:10px;border-radius:12px;background:var(--sky);color:#fff;flex:none}
-.como b{display:block;font-size:17px;line-height:1.25}.como span{color:var(--mut)}
+#stitle svg{width:32px;height:32px;padding:5px;border-radius:8px;background:var(--sky);color:#fff;vertical-align:middle}
+.ios{padding-bottom:76px;position:relative}.fle{position:absolute;bottom:0;width:56px;height:56px;margin-left:-28px;color:var(--acc)}
+@media(prefers-reduced-motion:no-preference){.fle{animation:fle 1s ease-in-out infinite alternate}}
+@keyframes fle{to{transform:translateY(10px)}}
+.port{display:grid;gap:12px;justify-items:center;padding:8px 0 16px}.port img{border-radius:26px;box-shadow:0 0 0 1px var(--line),0 8px 24px rgb(11 27 102/.18);margin-bottom:8px}
 .btn.inst{min-height:60px;font-size:20px}
 .cel svg{width:18px;height:18px}
 .av{margin:16px 0 6px;font-size:16px}
@@ -323,12 +324,8 @@ const LOGIN='<p style="text-align:center"><button class="btn ghost sm" data-act=
 /* Lo primero que ve quien abre el link. Desde el ícono instalado se pasa directo al registro. */
 const enPortada=()=>faltaRegistro()&&!S.empezar&&!INSTALADA;
 function vPortada(){
-  /* En iPhone conviene instalar antes de registrarse: el ícono no comparte los datos de Safari. */
-  const reg=(cls,t)=>`<button class="btn ${cls} full" data-act="start">${t}</button>`,ins=(cls,t)=>`<button class="btn ${cls} full" data-act="cel">${t}</button>`;
-  const pasos=[['reservar','Elegís avión y horario','Ves los libres de cada día y pedís el tuyo.'],['director','La escuela confirma','El director aprueba y te asigna instructor.'],['mis','Volás','Tu turno queda confirmado en Mis turnos.']];
-  return `<div class="stack-btn" style="margin:0 0 16px">${ins('pri inst','Instalar la app')}<p class="mut" style="margin:0;text-align:center">${esIphone?'Te mostramos los pasos en Safari. ':''}Gratis, sin App Store ni Google Play.</p>${reg('ghost',esIphone?'Registrarme sin instalar':'Registrarme')}</div>`+
-    card(`<h3>Cómo funciona</h3><ol class="como">${pasos.map(([i,t,d])=>`<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[i]}</svg><div><b>${t}</b><span>${d}</span></div></li>`).join('')}</ol>`)+
-    (S.mode==='demo'?'<p class="mut">Es una versión de prueba con datos de ejemplo. Podés pedir y aprobar turnos sin afectar a nadie.</p>':LOGIN);
+  return `<div class="port"><img src="icons/icon-192.png" alt="" width="112" height="112"><button class="btn pri inst full" data-act="cel">Instalar la app</button><button class="btn ghost full" data-act="start">Entrar sin instalar</button></div>`+
+    (S.mode==='demo'?'<p class="mut" style="text-align:center">Versión de prueba: podés pedir turnos sin afectar a nadie.</p>':LOGIN);
 }
 function vRegistro(){
   return card(`<p>${S.mode==='demo'?'Completá tus datos como si fueras un alumno. Después vas a poder ver también lo que ve la escuela.':'La próxima vez entrás directo, y tus turnos salen a tu nombre.'}</p><label class="f">Nombre y apellido<input id="rname" data-keep autocomplete="name" maxlength="60"></label><label class="f">WhatsApp${telOpcional()}<input id="rphone" data-keep inputmode="tel" autocomplete="tel" placeholder="261 123 4567"></label>${S.smsg?note(esc(S.smsg)):''}<button class="btn pri full" data-act="register">Registrarme</button>${S.mode==='demo'?'<p class="mut">Es una versión de prueba: tus datos quedan solo en este celular.</p>':'<p class="mut">Tu nombre y tu WhatsApp los ve solo la escuela.</p>'}`)+(S.mode==='live'?LOGIN:'');
@@ -457,26 +454,22 @@ const card=b=>`<div class="card">${b}</div>`;
 const note=b=>`<p class="note">${b}</p>`;
 const loading=()=>S.slow?note('No puedo conectar con la agenda todavía. Revisá tu conexión.'):'<p class="mut">Cargando la agenda…</p>';
 
-/* Una página no puede instalarse sola en la pantalla de inicio: el botón muestra los pasos de cada celular. */
+/* En iPhone ninguna página puede instalarse sola ni abrir la hoja con Agregar a inicio: solo se puede señalar dónde tocar. */
 const esIphone=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 const UA=navigator.userAgent,SAFARI=+(/Version\/(\d+)/.exec(UA)?.[1]||0)*!/CriOS|FxiOS|EdgiOS/.test(UA);
-const DIB={menu:'<path d="M4 6h16M4 12h16M4 18h10"/>',mas:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',puntos:'<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',compartir:'<path d="M12 15V3M8 7l4-4 4 4M8 10H5v11h14V10h-3"/>',agregar:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>',ok:'<path d="M5 12l5 5 9-10"/>'};
-/* Dónde está Compartir en Safari: desde iOS 27, en el menú a la izquierda de la dirección; en iOS 26, en los tres puntos; antes, en la barra. */
-function pasos(p){
-  if(p==='android')return[['puntos','Tocá los tres puntos','En Chrome, arriba a la derecha.'],['agregar','Agregar a la pantalla principal','También puede decir Instalar aplicación.'],['ok','Confirmá','El botón queda en tu pantalla.']];
-  const v=esIphone&&SAFARI||27,abrir=v>=27?[['menu','Tocá las tres rayitas','En la barra de Safari, a la izquierda de la dirección.']]:v===26?[['mas','Tocá los tres puntos','En la barra de Safari.']]:[];
-  return[...abrir,['compartir','Tocá Compartir',abrir.length?'Si ya ves este dibujo en la barra, tocalo directo.':'En la barra de Safari.'],['agregar','Tocá Agregar a inicio','Está más abajo. Si no aparece, tocá Ver más.'],['ok','Tocá Agregar','Después entrá desde el botón y registrate ahí.']];
-}
+const DIB={menu:'<path d="M4 6h16M4 12h16M4 18h10"/>',mas:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',puntos:'<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',compartir:'<path d="M12 15V3M8 7l4-4 4 4M8 10H5v11h14V10h-3"/>'};
+/* Dónde está Compartir en Safari: desde iOS 27, en el menú a la izquierda de la dirección; en iOS 26, en los tres puntos; antes, en la barra. x: dónde cae ese botón, a lo ancho. */
+const DONDE=SAFARI>=27?{i:'menu',x:30}:SAFARI===26?{i:'mas',x:86}:{i:'compartir',x:50};
+const dib=i=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DIB[i]}</svg>`;
 const INSTALADA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const homeLink=()=>new URL('./',location.href).href;
 function celHTML(){
   if(S.install)return `<h3 id="stitle">Instalar Modo avión</h3><p>Se agrega un ícono a la pantalla de inicio que abre directo en Reservar.</p><div class="stack-btn"><button class="btn pri" data-act="install">Instalar</button><button class="btn ghost" data-act="close">Ahora no</button></div>`;
-  const p=S.plat||(esIphone?'iphone':'android'),nav=p==='iphone'?'Safari':'Chrome';
-  /* El link para copiar solo hace falta si no se está en el navegador que instala. */
-  const listo=p==='iphone'?esIphone&&SAFARI>0:/Android.*Chrome\//.test(UA)&&!/; wv\)/.test(UA);
-  return `<h3 id="stitle">Instalar la app</h3><div class="chips">${[['iphone','iPhone'],['android','Android']].map(([k,l])=>`<button class="chip" data-act="plat" data-v="${k}" aria-pressed="${p===k}" style="padding:0 18px;min-height:44px">${l}</button>`).join('')}</div>`+
-    (listo?'':`<p class="note" style="margin-top:12px">Primero abrí esta página en ${nav}. Copiá el link y pegalo ahí.</p><input id="homelink" aria-label="Link de la app" readonly value="${esc(homeLink())}"><button class="btn pri full" data-act="copylink" style="margin-top:8px">Copiar link</button>`)+
-    `<ol class="como">${pasos(p).map(([i,t,d])=>`<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DIB[i]}</svg><div><b>${t}</b><span>${d}</span></div></li>`).join('')}</ol><div class="stack-btn"><button class="btn ${listo?'pri':'ghost'}" data-act="close">${listo?'Entendido':'Cerrar'}</button></div>`;
+  const link=t=>`<h3 id="stitle">${t}</h3><input id="homelink" aria-label="Link de la app" readonly value="${esc(homeLink())}"><div class="stack-btn"><button class="btn pri" data-act="copylink">Copiar link</button><button class="btn ghost" data-act="close">Cerrar</button></div>`;
+  if(esIphone&&!SAFARI)return link('Abrí este link en Safari para instalarla');
+  if(esIphone)return `<div class="ios"><h3 id="stitle">Tocá ${dib(DONDE.i)} acá abajo</h3><p>${DONDE.i==='compartir'?'Después':'Después <b>Compartir</b>,'} <b>Agregar a inicio</b> y <b>Agregar</b>.</p>${DONDE.i==='menu'?'<p class="mut">¿No lo ves? Mantené apretada la dirección y tocá Compartir.</p>':''}<button class="btn ghost sm" data-act="close">Cerrar</button><svg class="fle" style="left:${DONDE.x}%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v17M5 13l7 7 7-7"/></svg></div>`;
+  if(/Android/.test(UA))return `<h3 id="stitle">Tocá ${dib('puntos')} arriba a la derecha</h3><p>Después <b>Agregar a la pantalla principal</b> (o <b>Instalar aplicación</b>) y confirmá.</p><div class="stack-btn"><button class="btn ghost" data-act="close">Cerrar</button></div>`;
+  return link('Abrí este link en tu celular');
 }
 function sheetHTML(){
   if(S.sheet==='cel')return celHTML();
@@ -603,7 +596,6 @@ const A={
   /* Android: si el navegador ya ofreció instalar, va directo. Si no, y en iPhone, se muestran los pasos. */
   cel:()=>{if(S.install)return A.install();S.sheet='cel';render();setTimeout(()=>$('#panel button')?.focus(),30)},
   install:async()=>{const e=S.install;S.install=null;S.sheet='';render();await e.prompt()},
-  plat:t=>{S.plat=t.dataset.v;render()},
   avisar:t=>{const a=S.slots.get(t.dataset.id);if(!a)return;S.notice={ok:true,a};clr('avtel');render();verAviso()},
   saveav:async()=>{const id=S.notice?.a.instructor,v=telWa(val('avtel'));if(!id)return;if(v.length<11){toast('Revisá el WhatsApp: va con código de área, por ejemplo 261 123 4567.');return}if(await saveStaff(id,v))clr('avtel');render()},
   copylink:async()=>{try{await navigator.clipboard.writeText(homeLink());toast('Link copiado.')}catch(e){const i=$('#homelink');i?.focus();i?.select();toast('Mantené apretado el link para copiarlo.')}},
