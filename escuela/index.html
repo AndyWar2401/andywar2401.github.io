@@ -162,6 +162,7 @@ nav.bar .dot{position:absolute;top:6px;left:calc(50% + 8px);background:var(--acc
 .mat h3{font-size:22px}
 .empty{text-align:center;padding:28px 16px}
 @media(prefers-reduced-motion:no-preference){.ac.free,.dchip,.btn{transition:transform .12s}.ac.free:active,.btn:active{transform:scale(.97)}}
+.resp{display:flex;gap:12px;align-items:flex-start}.resp i{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:700 18px/1 Barlow,sans-serif;background:#dfe4f5;color:#4a5578}.resp.si i{background:#15803d;color:#fff}.resp .nm b{font-size:18px}
 .datos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.dato{background:var(--card);border-radius:14px;padding:10px 12px}.dato b{display:block;font:700 28px/1 'Barlow Condensed',Barlow,sans-serif}.dato small{color:var(--mut);display:block;line-height:1.2;margin-top:4px}.clave{font-family:ui-monospace,monospace;letter-spacing:.06em;user-select:all}
 </style>
 </head>
@@ -442,21 +443,22 @@ function vDirector(){
     h+=`<div class="card req cambio"><h3>${esc(inName(a.instructor))} no puede</h3><div>${esc(fmtB(a))} · <b>${esc(acName(a.aircraft))}</b></div><p class="mut">Alumno: ${esc(stName(a.student))}</p>`+(free.length?`<label class="f">Elegí otro instructor<select id="ins-${esc(a.ref)}" data-act="pickins" data-id="${esc(a.ref)}">${free.map(i=>`<option value="${esc(i.id)}"${i.id===S.pick[a.ref]?' selected':''}>${esc(i.name)}</option>`).join('')}</select></label><button class="btn pri" data-act="cambiar" data-id="${esc(a.ref)}">Cambiar instructor</button>`:'<p class="note">Ningún otro instructor está libre en ese horario. Podés cancelar el turno desde la agenda.</p>')+'</div>';
   }
   const pend=pending();
+  /* Va antes que los pedidos: la escuela tiene que ver quién respondió sin buscarlo. */
+  const prox=S.mode==='live'?all().filter(x=>x.status==='confirmado'&&minsUntil(x.date,toMin(x.start))>0&&S.asig.get(x.ref)?.resp!=='no'):[],dijo=a=>S.asig.get(a.ref)?.resp==='si';
+  prox.sort((a,b)=>dijo(b)-dijo(a)||(a.date+a.start).localeCompare(b.date+b.start));
+  if(prox.length)h+=card('<h3>Respuestas de los instructores</h3>'+prox.map(a=>`<div class="item resp${dijo(a)?' si':''}"><i aria-hidden="true">${dijo(a)?'✓':'…'}</i><div class="nm"><b>${esc(inName(a.instructor))} ${dijo(a)?'confirmó':'todavía no respondió'}</b><small>${esc(fmtB(a))} · ${esc(acName(a.aircraft))} · Alumno: ${esc(stName(a.student))}</small></div></div>`).join(''));
   if(S.focusReq&&!pend.some(x=>x.id===S.focusReq)){
     const x=all().find(y=>y.id===S.focusReq);
     if(S.slotsReady)h+=note(x?'Ese turno ya está aprobado. Lo ves en la agenda.':'Ese pedido ya no existe: el alumno lo canceló o ya se rechazó.');
   }
-  h+=`<h3 style="margin:4px 0 10px">Pedidos para aprobar${pend.length?' ('+pend.length+')':''}</h3>`;
+  h+=`<h3 style="margin:4px 0 10px">Pedidos nuevos para aprobar${pend.length?' ('+pend.length+')':''}</h3>`;
   if(!pend.length)h+=card('<p class="mut">No hay pedidos esperando. Cuando un alumno pida un turno, te llega por WhatsApp y aparece acá.</p>');
   for(const a of pend){
     const why=blocker(a),free=instFree(a),cur=S.pick[a.ref]&&free.some(i=>i.id===S.pick[a.ref])?S.pick[a.ref]:(free[0]?.id||'');
-    h+=`<div class="card req${S.focusReq===a.id?' hl':''}" id="req-${esc(a.id)}"><div class="big">${esc(cap(longDay(a.date)))}</div><div>${esc(a.start)} a ${esc(a.end)} · <b>${esc(acName(a.aircraft))}</b></div><p class="mut">Alumno: ${esc(stName(a.student))}${stPhone(a.student)?' · '+esc(stPhone(a.student)):''}</p>`+
-      (why?`<p class="note">${esc(why)} Rechazalo para que elija otro.</p>`:free.length?`<label class="f">Instructor para este vuelo<select id="ins-${esc(a.ref)}" data-act="pickins" data-id="${esc(a.ref)}">${free.map(i=>`<option value="${esc(i.id)}"${i.id===cur?' selected':''}>${esc(i.name)}</option>`).join('')}</select></label>`:`<p class="note">Ningún instructor está libre en ese horario. Podés rechazarlo o cargar otro instructor.</p>`)+
+    h+=`<div class="card req${S.focusReq===a.id?' hl':''}" id="req-${esc(a.id)}"><span class="badge">Todavía sin instructor</span><div class="big">${esc(cap(longDay(a.date)))}</div><div>${esc(a.start)} a ${esc(a.end)} · <b>${esc(acName(a.aircraft))}</b></div><p class="mut">Alumno: ${esc(stName(a.student))}${stPhone(a.student)?' · '+esc(stPhone(a.student)):''}</p>`+
+      (why?`<p class="note">${esc(why)} Rechazalo para que elija otro.</p>`:free.length?`<label class="f">¿A qué instructor le preguntás?<select id="ins-${esc(a.ref)}" data-act="pickins" data-id="${esc(a.ref)}">${free.map(i=>`<option value="${esc(i.id)}"${i.id===cur?' selected':''}>${esc(i.name)}</option>`).join('')}</select></label>`:`<p class="note">Ningún instructor está libre en ese horario. Podés rechazarlo o cargar otro instructor.</p>`)+
       `<div class="row"><button class="btn pri" data-act="approve" data-id="${esc(a.ref)}" ${free.length&&!why?'':'disabled'}>Aprobar</button><button class="btn ghost" data-act="reject" data-id="${esc(a.ref)}">Rechazar</button></div></div>`;
   }
-  /* Las respuestas de los instructores, sin tener que buscar el día en la agenda. */
-  const prox=S.mode==='live'?all().filter(x=>x.status==='confirmado'&&minsUntil(x.date,toMin(x.start))>0&&S.asig.get(x.ref)?.resp!=='no').sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)):[];
-  if(prox.length)h+=card(`<h3>Respuestas de los instructores</h3>`+prox.map(a=>{const si=S.asig.get(a.ref)?.resp==='si';return `<div class="item"><div class="nm"><b>${esc(inName(a.instructor))}</b><small>${esc(fmtB(a))} · ${esc(acName(a.aircraft))} · ${esc(stName(a.student))}</small></div><span class="badge ${si?'ok':''}">${si?'Lo toma':'Sin responder'}</span></div>`}).join(''));
   const day=all().filter(x=>x.date===S.adminDay).sort((a,b)=>(a.start+acName(a.aircraft)).localeCompare(b.start+acName(b.aircraft)));
   h+=`<div class="card"><h3>Agenda</h3><label class="f" style="margin-top:8px">Día<input type="date" id="aday" data-act="aday" value="${esc(S.adminDay)}"></label>${blockedOn(S.adminDay)?note('Día bloqueado: '+esc(blockedOn(S.adminDay).reason||'')):''}<div class="ag">`+
     (day.length?day.map(a=>{const ok=a.status==='confirmado';return `<div class="agr"><b class="h">${esc(a.start)}</b><div><b>${esc(acName(a.aircraft))}</b> · ${esc(stName(a.student))} <span class="badge ${ok?'ok':''}">${ok?esc(inName(a.instructor))+({si:' · confirmó',no:' · no puede'}[S.asig.get(a.ref)?.resp]||(S.mode==='live'?' · sin responder':'')):'Pendiente'}</span>`+
@@ -766,7 +768,9 @@ function subscribe(){
   if(S.admin){
     try{D.collection('phones').onSnapshot(qs=>{if(g!==GEN)return;S.contacts=Object.fromEntries(qs.docs.map(d=>[d.id,d.data()]));render()},()=>{})}catch(e){}
     D.doc('staff/contacts').onSnapshot(s=>{if(g!==GEN)return;S.staff=s.exists?(s.data().phones||{}):{};render()},()=>{});
-    D.collection('asignados').where('date','>=',addDays(today(),-14)).onSnapshot(qs=>{if(g!==GEN)return;S.asig=toMap(qs);render()},()=>{});
+    D.collection('asignados').where('date','>=',addDays(today(),-14)).onSnapshot(qs=>{if(g!==GEN)return;const antes=S.asigReady&&S.asig;S.asig=toMap(qs);if(!qs.metadata.fromCache)S.asigReady=true;
+      if(antes)for(const[k,a]of S.asig)if(a.resp&&a.resp!==antes.get(k)?.resp)toast(`${inName(a.instructor)} ${a.resp==='si'?'confirmó':'no puede'}: ${fmtB(a)}.`);
+      render()},()=>{});
     if(S.mode==='live'){
       for(const k of['claves','accesos'])D.collection(k).onSnapshot(qs=>{if(g!==GEN)return;S[k]=Object.fromEntries(toMap(qs));if(k==='claves'&&!qs.metadata.fromCache)S.clavesReady=true;render()},()=>{});
       D.live('uso',500,x=>{S.uso=x;render()});D.live('opiniones',200,x=>{S.ops=x;render()});
