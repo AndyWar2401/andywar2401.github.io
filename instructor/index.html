@@ -460,10 +460,12 @@ function vDirector(){
 /* Los vuelos que la escuela le asignó a este instructor, con su respuesta. */
 function vVuelos(){
   if(!S.asigReady||!S.slotsReady)return loading();
-  const v=[...S.asig].map(([ref,a])=>({...a,ref})).filter(a=>minsUntil(a.date,toMin(a.end))>0).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  /* La ficha llega un instante antes que la decisión: hasta tener las dos no se muestra, para no decir "Cancelado" de un vuelo nuevo. */
+  const mio=a=>{const d=S.slots.get(a.ref);return d?.status==='confirmado'&&d.instructor===S.ins};
+  const v=[...S.asig].map(([ref,a])=>({...a,ref})).filter(a=>minsUntil(a.date,toMin(a.end))>0&&(!S.slots.has(a.ref)||mio(a))).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
   if(!v.length)return card('<div class="empty"><h3>No tenés vuelos asignados</h3><p class="mut">Cuando la escuela te asigne uno, aparece acá.</p></div>');
   return v.map(a=>{
-    const d=S.slots.get(a.ref),vivo=d?.status==='confirmado'&&d.instructor===S.ins,est=!vivo?'Cancelado':{si:'Confirmaste',no:'No podés'}[a.resp]||'Falta tu respuesta';
+    const vivo=mio(a),est=!vivo?'Cancelado':{si:'Confirmaste',no:'No podés'}[a.resp]||'Falta tu respuesta';
     return `<div class="card turn"><div class="bp"><div><small>${esc(acOf(a.aircraft)?.model||'Avión')}</small><b>${esc(acName(a.aircraft))}</b></div><span class="badge ${vivo&&a.resp==='si'?'ok':''}">${est}</span></div><div class="bd"><h3>${esc(cap(longDay(a.date)))}</h3><div class="meta">${esc(a.start)} a ${esc(a.end)} · con ${esc(a.name)}</div>`+
       (vivo?`<div class="row">${a.resp==='si'?'':`<button class="btn pri" data-act="resp" data-id="${esc(a.ref)}" data-v="si">Confirmar</button>`}${a.resp==='no'?waBtn(wa(cfg().directorPhone,msgNoPuedo(a)),'Avisar a la escuela'):`<button class="btn ghost" data-act="resp" data-id="${esc(a.ref)}" data-v="no">No puedo</button>`}</div>`:'')+'</div></div>';
   }).join('');
