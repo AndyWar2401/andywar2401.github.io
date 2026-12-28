@@ -123,6 +123,7 @@ input[type=checkbox]{width:24px;min-height:24px;height:24px;accent-color:var(--s
 .item{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
 .item:first-of-type{border-top:0}
 .item .nm{flex:1 1 160px}
+.hecho{border-top:1px solid var(--line)}h3+.hecho{border-top:0}
 .item .nm small{display:block;color:var(--mut)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .chip{min-width:44px;min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--mut);font:600 14px Barlow,sans-serif;cursor:pointer}
@@ -295,6 +296,8 @@ const msgCancel=a=>`Hola${cfg().directorName?' '+cfg().directorName:''}, soy ${s
 
 const msgHoras=(v,h)=>`${holaDir()}, soy ${stName(v.student)}. ${h>0?`Volví del vuelo de ${fmtB(v)} en el ${acName(v.aircraft)}, con ${inName(v.instructor)}. Volé ${hs(h)}. Podés poner el monto acá:`:`El vuelo de ${fmtB(v)} en el ${acName(v.aircraft)}, con ${inName(v.instructor)}, no se hizo. Lo ves acá:`} ${linkDe('escuela')}`;
 const msgPago=x=>`Hola ${stName(x.student)}, ${x.tipo==='tarde'?`cancelaste con menos de ${PLAZO} horas el vuelo de ${fmtB(x)} en el ${acName(x.aircraft)}`:`tu vuelo de ${fmtB(x)} en el ${acName(x.aircraft)} fue de ${hs(x.horas)}`}. Son ${plata(x.monto,x.moneda)}. Podés transferir al alias ${x.alias}${x.titular?', a nombre de '+x.titular:''}. Guardá la captura o el PDF de la transferencia, porque la app te lo pide al tocar "Ya transferí": ${linkDe('alumno')}#mis`;
+const msgCobrado=x=>`Hola ${stName(x.student)}, recibimos tu pago de ${plata(x.monto,x.moneda)} por el vuelo de ${fmtB(x)} en el ${acName(x.aircraft)}. ¡Gracias! Lo ves acá: ${linkDe('alumno')}#mis`;
+const msgNoLlego=x=>`Hola ${stName(x.student)}, todavía no vemos tu transferencia de ${plata(x.monto,x.moneda)} por el vuelo de ${fmtB(x)}. ¿La revisás? Cuando esté, avisanos de nuevo acá: ${linkDe('alumno')}#mis`;
 const msgTransferi=x=>`${holaDir()}, soy ${stName(x.student)}. Ya transferí ${plata(x.monto,x.moneda)} por el vuelo de ${fmtB(x)} en el ${acName(x.aircraft)}. Te dejé el comprobante en la app. Lo confirmás acá: ${linkDe('escuela')}`;
 const blocks=c=>{const o=[],cl=toMin(c.close);for(let m=toMin(c.open);m+c.blockMin<=cl&&o.length<40;m+=c.blockMin)o.push(m);return o};
 const blockedOn=d=>cfg().blocked.find(b=>b.date===d);
@@ -467,7 +470,10 @@ function vMis(){
   }
   const vol=hechos();
   if(vol.length)h+=card(`<h3>Mis horas de vuelo: ${esc(hs(suma(vol)))}</h3>${vol.map(v=>vueloItem(v,inName(v.instructor))).join('')}`);
-  const docs=[...sueltos(S.me),...compSueltos()];
+  /* Los vuelos pagados ya se ven con sus horas; una cancelación pagada no tiene vuelo donde aparecer. */
+  const pagos=cobrados().filter(x=>!S.vuelos.has(x.ref));
+  if(pagos.length)h+=card(`<h3>Pagos recibidos por la escuela</h3>${pagos.map(cobradoHTML).join('')}`);
+  const docs=sueltos(S.me);
   if(S.mode==='live')h+=det('docs','Mis documentos'+(docs.length?` (${docs.length})`:''),`<p class="mut">Fotos o PDF que no son de un vuelo. Los ven solo vos y la escuela.</p>${docs.map(archivoHTML).join('')}<div class="row" style="margin-top:10px">${subirBtn('','Cargar foto o PDF')}</div>`);
   h+=`<details class="card" data-k="misdatos" ${S.open.misdatos?'open':''}><summary>Mis datos</summary><div><p class="mut">El director los usa para avisarte cuando aprueba tu turno.</p><div class="g2"><label class="f">Nombre<input id="myname" data-keep autocomplete="name" value="${esc(S.myc?.name||'')}"></label><label class="f">WhatsApp${telOpcional()}<input id="myphone" data-keep inputmode="tel" autocomplete="tel" placeholder="261 123 4567" value="${esc(S.myc?.phone||'')}"></label></div><button class="btn sec sm" data-act="savemy">Guardar</button></div></details>`;
   return h;
@@ -506,8 +512,9 @@ const archivosDe=ref=>lista(S.archivos).filter(x=>x.vuelo===ref).sort((a,b)=>a.r
 const sueltos=u=>lista(S.archivos).filter(x=>!x.vuelo&&!x.cobro&&x.student===u).sort((a,b)=>b.ref.localeCompare(a.ref));
 const comprobantes=ref=>lista(S.archivos).filter(x=>x.cobro===ref).sort((a,b)=>a.ref.localeCompare(b.ref));
 const abierto=ref=>['pagar','transferido'].includes(S.cobros.get(ref)?.estado);
-/* Los de una cancelación ya cerrada no tienen ficha de vuelo: el alumno los encuentra en sus documentos. */
-const compSueltos=()=>lista(S.archivos).filter(x=>x.cobro&&!abierto(x.cobro)&&!S.vuelos.has(x.cobro));
+/* Los cobros ya hechos, el último primero, siempre con su comprobante a mano. */
+const cobrados=()=>lista(S.cobros).filter(x=>x.estado==='cobrado').sort((a,b)=>(b.resuelto||0)-(a.resuelto||0));
+const cobradoHTML=x=>`<div class="hecho"><div class="item"><div class="nm"><b>${APP==='escuela'?esc(stName(x.student))+' · ':''}${esc(plata(x.monto,x.moneda))}</b><small>${esc(fmtB(x))} · ${esc(acName(x.aircraft))}${x.tipo==='tarde'?' · turno cancelado':''}</small><small>${x.resuelto?'Cobrado el '+esc(cuando(x.resuelto)):'Cobrado'}${comprobantes(x.ref).length?'':' · sin comprobante'}</small></div></div>${comprobantes(x.ref).map(archivoHTML).join('')}</div>`;
 const kb=n=>n>=1e6?fmtN(n/1e6)+' MB':Math.max(1,Math.round(n/1000))+' KB';
 const subirBtn=(ref,txt,cls='btn sec sm',cobro='')=>S.subiendo===(cobro||ref||'suelto')?'<span class="mut">Subiendo…</span>':`<label class="${cls}">${txt}<input type="file" accept="image/*,application/pdf" data-act="archivo" data-id="${esc(ref)}" data-cobro="${esc(cobro)}"></label>`;
 const archivoHTML=x=>`<div class="item"><div class="nm"><b>${x.cobro?'Comprobante':x.tipo==='application/pdf'?'PDF':'Foto'}</b><small>${esc(x.nombre)} · ${esc(kb(x.peso))}</small></div><button class="btn sec sm" data-act="verarch" data-id="${esc(x.ref)}">Ver</button>${x.student===S.me&&APP==='alumno'&&(!x.cobro||S.cobros.get(x.cobro)?.estado==='pagar')?`<button class="btn ghost sm" data-act="borrararch" data-id="${esc(x.ref)}">${S.borrar===x.ref?'¿Quitar?':'Quitar'}</button>`:''}</div>`;
@@ -553,6 +560,8 @@ function vTablero(){
   const fila=(tipo,id,n,d)=>`<button class="item" data-act="ficha" data-v="${tipo}" data-id="${esc(id)}"><span class="nm"><b>${esc(n)}</b>${d.map(x=>`<small>${esc(x)}</small>`).join('')}</span></button>`;
   const con=[...new Set([...V,...C,...lista(S.archivos)].map(x=>x.student))].map(id=>({id,h:suma(V.filter(v=>v.student===id)),f:fac.filter(x=>x.student===id),d:deb.filter(x=>x.student===id)})).sort((a,b)=>b.h-a.h||stName(a.id).localeCompare(stName(b.id)));
   h+=card(`<h3>Alumnos</h3>${con.map(a=>fila('student',a.id,stName(a.id),[hs(a.h)+' voladas · facturado '+porMoneda(a.f),...(a.d.length?['Debe '+porMoneda(a.d)]:[])])).join('')||'<p class="mut">Cuando un alumno cargue las horas de un vuelo, aparece acá.</p>'}`);
+  const ya=cobrados().filter(enMes);
+  h+=`<div id="cobros">${card(`<h3>Cobros hechos${ya.length?` (${ya.length})`:''}</h3>${ya.map(cobradoHTML).join('')||'<p class="mut">Cuando marques un pago como cobrado, queda acá con su comprobante.</p>'}`)}</div>`;
   const ids=[...new Set([...cfg().instructors.filter(i=>i.active!==false).map(i=>i.id),...V.map(v=>v.instructor)])];
   h+=card(`<h3>Instructores</h3>${ids.map(id=>{const v=V.filter(x=>x.instructor===id),c=v.filter(x=>S.vals.get(x.ref)?.texto).length;return fila('instructor',id,inName(id),[`${hs(suma(v))} · ${v.length} vuelo${v.length===1?'':'s'}${c?` · ${c} comentario${c>1?'s':''} de alumnos`:''}`])}).join('')}`);
   return h;
@@ -560,7 +569,13 @@ function vTablero(){
 
 function cobrosHTML(){
   let h='';const av=S.pago&&S.cobros.get(S.pago);
-  if(av&&av.estado==='pagar'){const x={...av,ref:S.pago};h+=card(`<h3 id="aviso">Avisale a ${esc(stName(x.student))}</h3><p>${esc(plata(x.monto,x.moneda))}, al alias <b>${esc(x.alias)}</b>.</p><p class="note">El mensaje no sale solo: tocá el botón y envialo en WhatsApp.</p>${waBtn(wa(stPhone(x.student),msgPago(x)),'Mandar el monto a '+stName(x.student),'btn wa full')}<button class="btn ghost full" data-act="cerrarpago" style="margin-top:16px">Listo</button>`)}
+  if(av){
+    const x={...av,ref:S.pago},n=stName(x.student),tel=stPhone(x.student),
+      [tit,txt,msg,btn]=x.estado==='cobrado'?[`Listo: cobraste ${plata(x.monto,x.moneda)} de ${n}`,'<p>Quedó guardado. Lo encontrás abajo, en <b>Cobros hechos</b>, y en el Tablero.</p>',msgCobrado,'Avisarle a '+n+' que llegó']
+        :S.noLlego?[`El pago de ${n} vuelve a quedar pendiente`,`<p>En su app le figura de nuevo para pagar ${esc(plata(x.monto,x.moneda))}. Conviene escribirle.</p>`,msgNoLlego,'Escribirle a '+n]
+        :[`Avisale a ${n}`,`<p>${esc(plata(x.monto,x.moneda))}, al alias <b>${esc(x.alias)}</b>.</p>`,msgPago,'Mandar el monto a '+n];
+    if(['pagar','cobrado'].includes(x.estado))h+=card(`<h3 id="aviso">${esc(tit)}</h3>${txt}${wa(tel,'')?`<p class="note">El mensaje no sale solo: tocá el botón y envialo en WhatsApp.</p>`:''}${waBtn(wa(tel,msg(x)),btn,'btn wa full')}<button class="btn ghost full" data-act="cerrarpago" style="margin-top:16px">Listo</button>`);
+  }
   for(const x of enCurso('transferido'))h+=`<div class="card req"><h3>${esc(stName(x.student))} avisó que transfirió ${esc(plata(x.monto,x.moneda))}</h3><div>${esc(fmtB(x))} · <b>${esc(acName(x.aircraft))}</b></div>${comprobantes(x.ref).map(archivoHTML).join('')||'<p class="mut">No mandó comprobante.</p>'}<p class="mut">Fijate en tu cuenta antes de marcarlo.</p><div class="row"><button class="btn pri" data-act="cobro" data-v="cobrado" data-id="${esc(x.ref)}">Cobrado</button><button class="btn ghost" data-act="cobro" data-v="pagar" data-id="${esc(x.ref)}">Todavía no llegó</button></div></div>`;
   for(const x of porPoner()){
     const c=calculo(x),n=stName(x.student),f=(k,l,v,ph='')=>`<label class="f">${l}<input id="c${k}-${esc(x.ref)}" data-pre="${k}" data-id="${esc(x.ref)}" inputmode="decimal" placeholder="${ph}" value="${esc(v)}"></label>`;
@@ -608,6 +623,9 @@ function vDirector(){
       (why?`<p class="note">${esc(why)} Rechazalo para que elija otro.</p>`:free.length?`<label class="f">¿A qué instructor le preguntás?<select id="ins-${esc(a.ref)}" data-act="pickins" data-id="${esc(a.ref)}">${free.map(i=>`<option value="${esc(i.id)}"${i.id===cur?' selected':''}>${esc(i.name)}</option>`).join('')}</select></label>`:`<p class="note">Ningún instructor está libre en ese horario. Podés rechazarlo o cargar otro instructor.</p>`)+
       `<div class="row"><button class="btn pri" data-act="approve" data-id="${esc(a.ref)}" ${free.length&&!why?'':'disabled'}>${S.mode==='live'?'Asignar':'Aprobar'}</button><button class="btn ghost" data-act="reject" data-id="${esc(a.ref)}">Rechazar</button></div></div>`;
   }
+  /* Después de lo pendiente, para no taparlo. */
+  const ya=cobrados();
+  if(ya.length)h+=card(`<h3>Cobros hechos (${ya.length})</h3>${ya.slice(0,3).map(cobradoHTML).join('')}${ya.length>3?'<div class="row" style="margin-top:10px"><button class="btn ghost sm" data-act="vercobros">Ver todos</button></div>':''}`);
   const day=all().filter(x=>x.date===S.adminDay).sort((a,b)=>(a.start+acName(a.aircraft)).localeCompare(b.start+acName(b.aircraft)));
   h+=`<div class="card"><h3>Agenda</h3><label class="f" style="margin-top:8px">Día<input type="date" id="aday" data-act="aday" value="${esc(S.adminDay)}"></label>${blockedOn(S.adminDay)?note('Día bloqueado: '+esc(blockedOn(S.adminDay).reason||'')):''}<div class="ag">`+
     (day.length?day.map(a=>{const ok=a.status==='confirmado';return `<div class="agr"><b class="h">${esc(a.start)}</b><div><b>${esc(acName(a.aircraft))}</b> · ${esc(stName(a.student))} <span class="badge ${ok?'ok':''}">${ok?esc(inName(a.instructor))+({si:' · confirmó',no:' · no puede',baja:' · canceló'}[respDe(a)]||(S.mode==='live'?' · sin responder':'')):'Pendiente'}</span>`+
@@ -941,7 +959,10 @@ const A={
     const ref=t.dataset.id,v=t.dataset.v,c=S.cobros.get(ref),x=c||S.vuelos.get(ref);if(!x)return;
     const y=c?{...c}:base(x,'vuelo');y.estado=v;y.resuelto=Date.now();
     if(v!=='pagar'){delete y.alias;delete y.titular}else Object.assign(y,aliasDe(y.moneda));
-    try{await D.doc('cobros/'+ref).set(y);anotar(v==='pagar'?'nollego':v,queVuelo(x))}catch(e){toast(errText(e))}render()},
+    try{await D.doc('cobros/'+ref).set(y);anotar(v==='pagar'?'nollego':v,queVuelo(x));
+      if(v==='sincargo'){S.pago='';toast('Listo: queda sin cobrar.')}else{S.pago=ref;S.noLlego=v==='pagar';toast(v==='cobrado'?'Cobro guardado.':'Listo, vuelve a quedar para pagar.')}
+    }catch(e){toast(errText(e));render();return}render();verAviso()},
+  vercobros:()=>{S.ficha=null;S.mes='';S.tab='tablero';render();document.getElementById('cobros')?.scrollIntoView()},
   cobrar:async t=>{
     const ref=t.dataset.id,x=porPoner().find(y=>y.ref===ref);if(!x)return;const c=calculo(x),horas=num(c.horas),monto=Math.round(num(c.monto)*100)/100,al=aliasDe(c.mon);
     if(!(horas>=0&&horas<=12)){toast('Revisá las horas.');return}
@@ -951,7 +972,7 @@ const A={
       if(x.tipo==='vuelo'&&horas!==x.horas)await D.doc('vuelos/'+ref).update({horas});
       const cot=c.mon==='ARS'&&num(c.cot);
       await D.doc('cobros/'+ref).set({...base(x,x.tipo),...(x.cancelado?{cancelado:x.cancelado}:{}),horas,monto,moneda:c.mon,...(cot>0?{cotizacion:cot}:{}),...al,estado:'pagar',puesto:Date.now()});
-      delete S.pre[ref];S.pago=ref;anotar('monto',queVuelo(x));
+      delete S.pre[ref];S.pago=ref;S.noLlego=false;anotar('monto',queVuelo(x));
     }catch(e){toast(errText(e))}
     render();verAviso()},
   vervuelo:t=>{S.vuelo=t.dataset.id;S.sheet='vuelo';S.borrar='';render()},
