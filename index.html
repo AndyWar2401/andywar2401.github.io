@@ -273,10 +273,11 @@ const wa=(num,txt)=>{const n=digits(num);return n.length>=8?'https://wa.me/'+n+'
 const waBtn=(href,label,cls='btn wa sm')=>href?`<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`:'';
 const msgDirector=a=>{const c=cfg(),l=appLink(a.id);return `Hola${c.directorName?' '+c.directorName:''}, soy ${stName(a.student)}. Pedí un turno de vuelo: ${fmtB(a)} en el ${acName(a.aircraft)}.`+(l?` Para aprobarlo y elegir instructor: ${l}`:'')};
 const msgStudentOk=a=>`Hola ${stName(a.student)}, tu turno de vuelo quedó confirmado: ${fmtB(a)} en el ${acName(a.aircraft)}, con ${inName(a.instructor)}.`;
-const msgInstructor=a=>`Hola ${inName(a.instructor)}, tenés vuelo de instrucción: ${fmtB(a)} en el ${acName(a.aircraft)}, con ${stName(a.student)}.`+(S.mode==='live'?` Confirmalo acá: ${linkIns(a.instructor)}`:'');
+const msgInstructor=a=>`Hola ${inName(a.instructor)}, tenés vuelo de instrucción: ${fmtB(a)} en el ${acName(a.aircraft)}, con ${stName(a.student)}.`+(S.mode==='live'?` Respondé acá si lo tomás o no: ${linkIns(a.instructor)}`:'');
 /* El link lleva el código de ese instructor: abre la app ya con sus vuelos. */
 const linkIns=id=>{const k=claveDe(id);return linkDe('instructor')+(k?'#c-'+k:'')};
 const msgInvita=(i,k)=>`Hola ${i.name}, esta es la app para ver y confirmar tus vuelos: ${linkIns(i.id)} Si la instalás en el celular, entrá con tu código: ${k}`;
+const msgLoTomo=a=>`Hola, confirmo el vuelo: ${fmtB(a)} en el ${acName(a.aircraft)}, con ${a.name}.`;
 const msgNoPuedo=a=>`Hola${cfg().directorName?' '+cfg().directorName:''}, soy ${inName(a.instructor)}. No puedo dar el vuelo de ${fmtB(a)} en el ${acName(a.aircraft)}, con ${a.name}.`;
 const msgStudentNo=a=>`Hola ${stName(a.student)}, tu pedido de turno de ${fmtB(a)} en el ${acName(a.aircraft)} no se pudo aprobar. Elegí otro horario en la app.`;
 const msgCancel=a=>`Hola${cfg().directorName?' '+cfg().directorName:''}, soy ${stName(a.student)}. Cancelé mi turno de ${fmtB(a)} en el ${acName(a.aircraft)}.`;
@@ -453,6 +454,9 @@ function vDirector(){
       (why?`<p class="note">${esc(why)} Rechazalo para que elija otro.</p>`:free.length?`<label class="f">Instructor para este vuelo<select id="ins-${esc(a.ref)}" data-act="pickins" data-id="${esc(a.ref)}">${free.map(i=>`<option value="${esc(i.id)}"${i.id===cur?' selected':''}>${esc(i.name)}</option>`).join('')}</select></label>`:`<p class="note">Ningún instructor está libre en ese horario. Podés rechazarlo o cargar otro instructor.</p>`)+
       `<div class="row"><button class="btn pri" data-act="approve" data-id="${esc(a.ref)}" ${free.length&&!why?'':'disabled'}>Aprobar</button><button class="btn ghost" data-act="reject" data-id="${esc(a.ref)}">Rechazar</button></div></div>`;
   }
+  /* Las respuestas de los instructores, sin tener que buscar el día en la agenda. */
+  const prox=S.mode==='live'?all().filter(x=>x.status==='confirmado'&&minsUntil(x.date,toMin(x.start))>0&&S.asig.get(x.ref)?.resp!=='no').sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)):[];
+  if(prox.length)h+=card(`<h3>Respuestas de los instructores</h3>`+prox.map(a=>{const si=S.asig.get(a.ref)?.resp==='si';return `<div class="item"><div class="nm"><b>${esc(inName(a.instructor))}</b><small>${esc(fmtB(a))} · ${esc(acName(a.aircraft))} · ${esc(stName(a.student))}</small></div><span class="badge ${si?'ok':''}">${si?'Lo toma':'Sin responder'}</span></div>`}).join(''));
   const day=all().filter(x=>x.date===S.adminDay).sort((a,b)=>(a.start+acName(a.aircraft)).localeCompare(b.start+acName(b.aircraft)));
   h+=`<div class="card"><h3>Agenda</h3><label class="f" style="margin-top:8px">Día<input type="date" id="aday" data-act="aday" value="${esc(S.adminDay)}"></label>${blockedOn(S.adminDay)?note('Día bloqueado: '+esc(blockedOn(S.adminDay).reason||'')):''}<div class="ag">`+
     (day.length?day.map(a=>{const ok=a.status==='confirmado';return `<div class="agr"><b class="h">${esc(a.start)}</b><div><b>${esc(acName(a.aircraft))}</b> · ${esc(stName(a.student))} <span class="badge ${ok?'ok':''}">${ok?esc(inName(a.instructor))+({si:' · confirmó',no:' · no puede'}[S.asig.get(a.ref)?.resp]||(S.mode==='live'?' · sin responder':'')):'Pendiente'}</span>`+
@@ -470,7 +474,7 @@ function vVuelos(){
   return v.map(a=>{
     const vivo=mio(a),est=!vivo?'Cancelado':{si:'Confirmaste',no:'No podés'}[a.resp]||'Falta tu respuesta';
     return `<div class="card turn"><div class="bp"><div><small>${esc(acOf(a.aircraft)?.model||'Avión')}</small><b>${esc(acName(a.aircraft))}</b></div><span class="badge ${vivo&&a.resp==='si'?'ok':''}">${est}</span></div><div class="bd"><h3>${esc(cap(longDay(a.date)))}</h3><div class="meta">${esc(a.start)} a ${esc(a.end)} · con ${esc(a.name)}</div>`+
-      (vivo?`<div class="row">${a.resp==='si'?'':`<button class="btn pri" data-act="resp" data-id="${esc(a.ref)}" data-v="si">Confirmar</button>`}${a.resp==='no'?waBtn(wa(cfg().directorPhone,msgNoPuedo(a)),'Avisar a la escuela'):`<button class="btn ghost" data-act="resp" data-id="${esc(a.ref)}" data-v="no">No puedo</button>`}</div>`:'')+'</div></div>';
+      (vivo?`<div class="row">${a.resp==='si'?'':`<button class="btn pri" data-act="resp" data-id="${esc(a.ref)}" data-v="si">Sí, lo tomo</button>`}${a.resp?waBtn(wa(cfg().directorPhone,(a.resp==='si'?msgLoTomo:msgNoPuedo)(a)),'Avisar a la escuela'):''}${a.resp==='no'?'':`<button class="btn ghost" data-act="resp" data-id="${esc(a.ref)}" data-v="no">No puedo</button>`}</div>`:'')+'</div></div>';
   }).join('')+yo;
 }
 function vConfig(){
