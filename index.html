@@ -945,8 +945,9 @@ const A={
   start:()=>{anotar('empezar',EQUIPO);S.empezar=true;scrollTo(0,0);render();$('#rname')?.focus()},
   register:async()=>{
     if(S.busy)return;const d=leerDatos('rname','rphone');if(typeof d==='string'){S.smsg=d;anotar('error',d);render();return}
-    S.busy=true;S.smsg='';
-    try{await saveMy(d.name,d.phone);clr('rname','rphone');anotar('registro',EQUIPO);S.tab='reservar';scrollTo(0,0);toast('Listo, '+d.name.split(' ')[0]+'. Ya podés pedir tu turno.')}
+    /* La pestaña se elige antes de guardar: la app se abre apenas llega el dato, y cambiarla después pisaría lo que la persona ya tocó. */
+    S.busy=true;S.smsg='';S.tab='reservar';
+    try{await saveMy(d.name,d.phone);clr('rname','rphone');anotar('registro',EQUIPO);scrollTo(0,0);toast('Listo, '+d.name.split(' ')[0]+'. Ya podés pedir tu turno.')}
     catch(e){S.smsg=errText(e)}
     S.busy=false;render();
   },
