@@ -1,0 +1,29 @@
+{
+  "name": "MDO Instructor · Mis vuelos",
+  "short_name": "MDO Instructor",
+  "lang": "es-AR",
+  "id": "/instructor/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1b66",
+  "theme_color": "#0b1b66",
+  "icons": [
+    {
+      "src": "../icons/instructor/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../icons/instructor/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "../icons/instructor/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

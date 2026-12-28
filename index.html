@@ -162,6 +162,7 @@ nav.bar .dot{position:absolute;top:6px;left:calc(50% + 8px);background:var(--acc
 .mat h3{font-size:22px}
 .empty{text-align:center;padding:28px 16px}
 @media(prefers-reduced-motion:no-preference){.ac.free,.dchip,.btn{transition:transform .12s}.ac.free:active,.btn:active{transform:scale(.97)}}
+.datos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.dato{background:var(--card);border-radius:14px;padding:10px 12px}.dato b{display:block;font:700 28px/1 'Barlow Condensed',Barlow,sans-serif}.dato small{color:var(--mut);display:block;line-height:1.2;margin-top:4px}.clave{font-family:ui-monospace,monospace;letter-spacing:.06em;user-select:all}
 </style>
 </head>
 <body>
@@ -174,7 +175,7 @@ nav.bar .dot{position:absolute;top:6px;left:calc(50% + 8px);background:var(--acc
     </div>
     <div class="kick">Instrucción · Piloto privado</div>
     <div class="hero">
-      <h2 id="htitle">Pedí tu turno</h2>
+      <h2 id="htitle">MDO Avión</h2>
       <svg viewBox="0 0 200 84" aria-hidden="true"><path d="M22 40 L10 10 L25 10 L54 37 Z" fill="#fff"/><path d="M12 42 H42" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M18 40 L46 36 L152 33 Q174 33 184 42 Q174 51 152 52 L48 51 Z" fill="#fff"/><path d="M96 34 L105 24 L138 24 L152 34 Z" fill="#fff"/><path d="M107 32 L112 27 L123 27 L123 32 Z M127 32 L127 27 L136 27 L142 32 Z" fill="#1b34b0"/><path d="M30 45 L152 43 Q168 43 178 46" stroke="#cf3f40" stroke-width="4" fill="none"/><rect x="72" y="18" width="94" height="7" rx="3.5" fill="#fff"/><path d="M110 25 L126 50" stroke="#fff" stroke-width="3"/><path d="M124 51 L120 68 M174 50 L176 68" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="120" cy="72" r="6" fill="#0c1638" stroke="#fff" stroke-width="2"/><circle cx="176" cy="72" r="5" fill="#0c1638" stroke="#fff" stroke-width="2"/><path d="M180 38 Q191 42 180 46 Z" fill="#cf3f40"/><rect x="189" y="27" width="3" height="30" rx="1.5" fill="#dfe6ff"/></svg>
     </div>
     <p class="sub" id="hsub">Bloques de 1 h 30 que no se superponen.</p>
@@ -189,6 +190,9 @@ nav.bar .dot{position:absolute;top:6px;left:calc(50% + 8px);background:var(--acc
 <script>
 {
 const W=window;
+/* La misma página arma tres apps: la del alumno (raíz), escuela/ e instructor/. src/apps.mjs genera las dos últimas. */
+const APP=document.documentElement.dataset.app||'alumno',RAIZ=APP==='alumno'?'./':'../';
+const NOMBRE={alumno:'MDO Avión',escuela:'MDO Escuela',instructor:'MDO Instructor'}[APP];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -250,7 +254,7 @@ function fakeDB(){
   return{doc,collection:p=>q(p,[]),seed(){if(!st['admin/config']){st['admin/config']=DEMO;seedDemo(st);save()}}};
 }
 
-const S={mode:'loading',cfg:null,cfgReady:false,peds:new Map(),decs:new Map(),slots:new Map(),gone:[],pedsReady:false,decsReady:false,slotsReady:false,slow:false,err:'',me:null,admin:false,myc:null,mycReady:false,contacts:{},staff:{},tab:'reservar',day:today(),adminDay:today(),focusReq:'',scrolled:false,sel:null,sheet:'',lastId:'',smsg:'',busy:false,ccancel:'',after:null,notice:null,pick:{},open:{},toast:''};
+const S={mode:'loading',cfg:null,cfgReady:false,peds:new Map(),decs:new Map(),slots:new Map(),gone:[],pedsReady:false,decsReady:false,slotsReady:false,slow:false,err:'',me:null,admin:false,myc:null,mycReady:false,contacts:{},staff:{},ins:'',claves:{},accesos:{},asig:new Map(),asigReady:false,fuso:'',tab:{alumno:'reservar',escuela:'director',instructor:'vuelos'}[APP],day:today(),adminDay:today(),focusReq:'',scrolled:false,sel:null,sheet:'',lastId:'',smsg:'',busy:false,ccancel:'',after:null,notice:null,pick:{},open:{},toast:''};
 let drafts={};
 let D=null;
 let q=Promise.resolve();
@@ -263,12 +267,15 @@ const inName=id=>cfg().instructors.find(i=>i.id===id)?.name||'Instructor';
 const stName=uid=>uid===S.me?(S.myc?.name||'Vos'):(S.contacts[uid]?.name||'Alumno');
 const stPhone=uid=>uid===S.me?S.myc?.phone:S.contacts[uid]?.phone;
 const fmtB=a=>cap(longDay(a.date))+' de '+a.start+' a '+a.end;
-const appLink=id=>homeLink()+'#r-'+id;
+const linkDe=app=>new URL(RAIZ+(app==='alumno'?'':app+'/'),location.href).href;
+const appLink=id=>linkDe('escuela')+'#r-'+id;
 const wa=(num,txt)=>{const n=digits(num);return n.length>=8?'https://wa.me/'+n+'?text='+encodeURIComponent(txt):''};
 const waBtn=(href,label,cls='btn wa sm')=>href?`<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`:'';
 const msgDirector=a=>{const c=cfg(),l=appLink(a.id);return `Hola${c.directorName?' '+c.directorName:''}, soy ${stName(a.student)}. Pedí un turno de vuelo: ${fmtB(a)} en el ${acName(a.aircraft)}.`+(l?` Para aprobarlo y elegir instructor: ${l}`:'')};
 const msgStudentOk=a=>`Hola ${stName(a.student)}, tu turno de vuelo quedó confirmado: ${fmtB(a)} en el ${acName(a.aircraft)}, con ${inName(a.instructor)}.`;
-const msgInstructor=a=>`Hola ${inName(a.instructor)}, tenés vuelo de instrucción: ${fmtB(a)} en el ${acName(a.aircraft)}, con ${stName(a.student)}.`;
+const msgInstructor=a=>`Hola ${inName(a.instructor)}, tenés vuelo de instrucción: ${fmtB(a)} en el ${acName(a.aircraft)}, con ${stName(a.student)}.`+(S.mode==='live'?` Confirmalo en la app: ${linkDe('instructor')}`:'');
+const msgInvita=(i,k)=>`Hola ${i.name}, esta es la app para ver y confirmar tus vuelos: ${linkDe('instructor')} Tu código de acceso es ${k}`;
+const msgNoPuedo=a=>`Hola${cfg().directorName?' '+cfg().directorName:''}, soy ${inName(a.instructor)}. No puedo dar el vuelo de ${fmtB(a)} en el ${acName(a.aircraft)}, con ${a.name}.`;
 const msgStudentNo=a=>`Hola ${stName(a.student)}, tu pedido de turno de ${fmtB(a)} en el ${acName(a.aircraft)} no se pudo aprobar. Elegí otro horario en la app.`;
 const msgCancel=a=>`Hola${cfg().directorName?' '+cfg().directorName:''}, soy ${stName(a.student)}. Cancelé mi turno de ${fmtB(a)} en el ${acName(a.aircraft)}.`;
 
@@ -318,18 +325,23 @@ const blocker=a=>!acOf(a.aircraft)?'Ese avión ya no está cargado.':all().some(
 
 /* ---------- Vistas ---------- */
 /* Cada persona se registra una vez; después la app la reconoce por su celular. El director no necesita registrarse. */
-const esAlumno=()=>S.mode==='demo'||(S.mode==='live'&&!S.admin);
+const esAlumno=()=>APP==='alumno'&&(S.mode==='demo'||S.mode==='live');
 const faltaRegistro=()=>esAlumno()&&S.mycReady&&!S.myc;
+/* En las apps de la escuela y del instructor se entra una vez, con un código que da la escuela. */
+const faltaCodigo=()=>S.mode==='live'&&(APP==='escuela'?!S.admin:APP==='instructor'&&!S.ins);
 const telOpcional=()=>S.mode==='demo'?' (opcional en esta prueba)':' con código de área';
-const LOGIN='<p style="text-align:center"><button class="btn ghost sm" data-act="login">Soy de la escuela: entrar con Google</button></p>';
 /* Lo primero que ve quien abre el link. Desde el ícono instalado se pasa directo al registro. */
-const enPortada=()=>faltaRegistro()&&!S.empezar&&!INSTALADA;
+const enPortada=()=>(faltaRegistro()||faltaCodigo())&&!S.empezar&&!INSTALADA;
 function vPortada(){
   return `<div class="port"><img src="icons/icon-192.png" alt="" width="112" height="112"><button class="btn pri inst full" data-act="cel">Instalar la app</button><button class="btn ghost full" data-act="start">Entrar sin instalar</button></div>`+
-    (S.mode==='demo'?'<p class="mut" style="text-align:center">Versión de prueba: podés pedir turnos sin afectar a nadie.</p>':S.mode==='live'?`<p class="mut" style="text-align:center">${AVISO_USO}</p>`+LOGIN:'');
+    (S.mode==='demo'?'<p class="mut" style="text-align:center">Versión de prueba: podés pedir turnos sin afectar a nadie.</p>':S.mode==='live'?`<p class="mut" style="text-align:center">${AVISO_USO}</p>`:'');
 }
 function vRegistro(){
-  return card(`<p>${S.mode==='demo'?'Completá tus datos como si fueras un alumno. Después vas a poder ver también lo que ve la escuela.':'La próxima vez entrás directo, y tus turnos salen a tu nombre.'}</p><label class="f">Nombre y apellido<input id="rname" data-keep autocomplete="name" maxlength="60"></label><label class="f">WhatsApp${telOpcional()}<input id="rphone" data-keep inputmode="tel" autocomplete="tel" placeholder="261 123 4567"></label>${S.smsg?note(esc(S.smsg)):''}<button class="btn pri full" data-act="register">Registrarme</button>${S.mode==='demo'?'<p class="mut">Es una versión de prueba: tus datos quedan solo en este celular.</p>':`<p class="mut">Tu nombre y tu WhatsApp los ve solo la escuela. ${AVISO_USO}</p>`}`)+(S.mode==='live'?LOGIN:'');
+  return card(`<p>${S.mode==='demo'?'Completá tus datos como si fueras un alumno. Después vas a poder ver también lo que ve la escuela.':'La próxima vez entrás directo, y tus turnos salen a tu nombre.'}</p><label class="f">Nombre y apellido<input id="rname" data-keep autocomplete="name" maxlength="60"></label><label class="f">WhatsApp${telOpcional()}<input id="rphone" data-keep inputmode="tel" autocomplete="tel" placeholder="261 123 4567"></label>${S.smsg?note(esc(S.smsg)):''}<button class="btn pri full" data-act="register">Registrarme</button>${S.mode==='demo'?'<p class="mut">Es una versión de prueba: tus datos quedan solo en este celular.</p>':`<p class="mut">Tu nombre y tu WhatsApp los ve solo la escuela. ${AVISO_USO}</p>`}`);
+}
+function vCodigo(){
+  return card(`<label class="f">Código de acceso<input id="codigo" data-keep autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" style="text-transform:uppercase"></label>${S.smsg?note(esc(S.smsg)):''}<button class="btn pri full" data-act="entrar">Entrar</button><p class="mut">${APP==='escuela'?'Es el código de la escuela.':'Te lo pasa la escuela.'} Se escribe una sola vez en este celular. ${AVISO_USO}</p>`)+
+    (APP==='escuela'&&!INSTALADA?'<p style="text-align:center"><button class="btn ghost sm" data-act="login">Entrar con Google</button></p>':'');
 }
 /* Un celular argentino escrito sin código de país (261 555 1234) se completa a 549…, que es lo que pide WhatsApp. */
 const telWa=v=>{const d=digits(v).replace(/^00/,'').replace(/^0/,'');return d.length===10?'549'+d:/^54[^9]\d{9}$/.test(d)?'549'+d.slice(2):d};
@@ -390,7 +402,6 @@ function vMis(){
     h+=`<div class="card turn"><div class="bp"><div><small>${esc(acOf(a.aircraft)?.model||'Avión')}</small><b>${esc(acName(a.aircraft))}</b></div><span class="badge ${ok?'ok':''}">${ok?'Confirmado':'Esperando aprobación'}</span></div><div class="bd"><h3>${esc(cap(longDay(a.date)))}</h3><div class="meta">${esc(a.start)} a ${esc(a.end)}${ok?' · con '+esc(inName(a.instructor)):' · el director asigna instructor'}</div>${act}</div></div>`;
   }
   h+=`<details class="card" data-k="misdatos" ${S.open.misdatos?'open':''}><summary>Mis datos</summary><div><p class="mut">El director los usa para avisarte cuando aprueba tu turno.</p><div class="g2"><label class="f">Nombre<input id="myname" data-keep autocomplete="name" value="${esc(S.myc?.name||'')}"></label><label class="f">WhatsApp${telOpcional()}<input id="myphone" data-keep inputmode="tel" autocomplete="tel" placeholder="261 123 4567" value="${esc(S.myc?.phone||'')}"></label></div><button class="btn sec sm" data-act="savemy">Guardar</button></div></details>`;
-  if(S.mode==='live'&&!S.admin)h+=LOGIN;
   return h;
 }
 
@@ -416,12 +427,16 @@ function saveStaff(id,v){
 }
 
 function vDirector(){
-  if(!S.admin)return card('<h3>Solo para la escuela</h3><p>Esta parte la usa el director para aprobar turnos, elegir instructores y cargar aviones, horarios y material.</p>');
-  const c=cfg();let h='';
-  if(S.cfgReady&&!S.cfg)h+=card('<h3>Primer paso</h3><p>Todavía no hay aviones ni horarios. Podés empezar con los de la versión de prueba y después corregirlos.</p><button class="btn sec" data-act="seedcfg">Cargar aviones y horarios</button>');
+  if(!S.cfg&&!S.cfgReady)return loading();
+  let h='';
+  if(S.mode==='live'&&S.cfg&&!S.cfg.directorPhone)h+=card('<h3>Falta tu WhatsApp</h3><p>Sin ese número, los alumnos no pueden avisarte cuando piden un turno.</p><button class="btn sec" data-act="tab" data-v="config">Cargarlo</button>');
   if(S.notice){const n=S.notice,a=n.a;
     if(n.ok)h+=avisosHTML(a);
     else h+=card(`<h3>Pedido rechazado</h3><p>El ${esc(acName(a.aircraft))} quedó libre.</p><div class="stack-btn">${waBtn(wa(stPhone(a.student),msgStudentNo(a)),'Avisar a '+stName(a.student),'btn wa')}<button class="btn ghost" data-act="clearnotice">Listo</button></div>`);
+  }
+  for(const a of all().filter(x=>x.status==='confirmado'&&S.asig.get(x.ref)?.resp==='no'&&minsUntil(x.date,toMin(x.start))>0)){
+    const free=instFree(a).filter(i=>i.id!==a.instructor);
+    h+=`<div class="card req cambio"><h3>${esc(inName(a.instructor))} no puede</h3><div>${esc(fmtB(a))} · <b>${esc(acName(a.aircraft))}</b></div><p class="mut">Alumno: ${esc(stName(a.student))}</p>`+(free.length?`<label class="f">Elegí otro instructor<select id="ins-${esc(a.ref)}" data-act="pickins" data-id="${esc(a.ref)}">${free.map(i=>`<option value="${esc(i.id)}"${i.id===S.pick[a.ref]?' selected':''}>${esc(i.name)}</option>`).join('')}</select></label><button class="btn pri" data-act="cambiar" data-id="${esc(a.ref)}">Cambiar instructor</button>`:'<p class="note">Ningún otro instructor está libre en ese horario. Podés cancelar el turno desde la agenda.</p>')+'</div>';
   }
   const pend=pending();
   if(S.focusReq&&!pend.some(x=>x.id===S.focusReq)){
@@ -438,19 +453,37 @@ function vDirector(){
   }
   const day=all().filter(x=>x.date===S.adminDay).sort((a,b)=>(a.start+acName(a.aircraft)).localeCompare(b.start+acName(b.aircraft)));
   h+=`<div class="card"><h3>Agenda</h3><label class="f" style="margin-top:8px">Día<input type="date" id="aday" data-act="aday" value="${esc(S.adminDay)}"></label>${blockedOn(S.adminDay)?note('Día bloqueado: '+esc(blockedOn(S.adminDay).reason||'')):''}<div class="ag">`+
-    (day.length?day.map(a=>{const ok=a.status==='confirmado';return `<div class="agr"><b class="h">${esc(a.start)}</b><div><b>${esc(acName(a.aircraft))}</b> · ${esc(stName(a.student))} <span class="badge ${ok?'ok':''}">${ok?esc(inName(a.instructor)):'Pendiente'}</span>`+
+    (day.length?day.map(a=>{const ok=a.status==='confirmado';return `<div class="agr"><b class="h">${esc(a.start)}</b><div><b>${esc(acName(a.aircraft))}</b> · ${esc(stName(a.student))} <span class="badge ${ok?'ok':''}">${ok?esc(inName(a.instructor))+({si:' · confirmó',no:' · no puede'}[S.asig.get(a.ref)?.resp]||(S.mode==='live'?' · sin responder':'')):'Pendiente'}</span>`+
       (S.ccancel===a.ref?`<div class="row" style="margin-top:8px"><button class="btn dan sm" data-act="docancel" data-id="${esc(a.ref)}">Sí, cancelar</button><button class="btn ghost sm" data-act="nocancel">No</button></div>`:`<div class="row" style="margin-top:8px">${ok?waBtn(wa(stPhone(a.student),msgStudentOk(a)),'WhatsApp alumno')+(waBtn(wa(S.staff[a.instructor],msgInstructor(a)),'WhatsApp instructor')||`<button class="btn sec sm" data-act="avisar" data-id="${esc(a.ref)}">Avisar al instructor</button>`):''}<button class="btn ghost sm" data-act="askcancel" data-id="${esc(a.ref)}">Cancelar</button></div>`)+`</div></div>`}).join(''):'<p class="mut">Sin turnos ese día.</p>')+S.gone.filter(x=>x.date===S.adminDay).map(a=>`<div class="agr"><b class="h">${esc(a.start)}</b><div class="mut"><b>${esc(acName(a.aircraft))}</b> · ${esc(stName(a.student))} · cancelado por el alumno</div></div>`).join('')+'</div></div>';
-  if(S.mode==='live')h+=det('uso','Uso de la prueba y opiniones',usoHTML());
-  h+=`<h3 style="margin:20px 0 10px">Configuración de la escuela</h3>`;
+  return h;
+}
+/* Los vuelos que la escuela le asignó a este instructor, con su respuesta. */
+function vVuelos(){
+  if(!S.asigReady||!S.slotsReady)return loading();
+  const v=[...S.asig].map(([ref,a])=>({...a,ref})).filter(a=>minsUntil(a.date,toMin(a.end))>0).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  if(!v.length)return card('<div class="empty"><h3>No tenés vuelos asignados</h3><p class="mut">Cuando la escuela te asigne uno, aparece acá.</p></div>');
+  return v.map(a=>{
+    const d=S.slots.get(a.ref),vivo=d?.status==='confirmado'&&d.instructor===S.ins,est=!vivo?'Cancelado':{si:'Confirmaste',no:'No podés'}[a.resp]||'Falta tu respuesta';
+    return `<div class="card turn"><div class="bp"><div><small>${esc(acOf(a.aircraft)?.model||'Avión')}</small><b>${esc(acName(a.aircraft))}</b></div><span class="badge ${vivo&&a.resp==='si'?'ok':''}">${est}</span></div><div class="bd"><h3>${esc(cap(longDay(a.date)))}</h3><div class="meta">${esc(a.start)} a ${esc(a.end)} · con ${esc(a.name)}</div>`+
+      (vivo?`<div class="row">${a.resp==='si'?'':`<button class="btn pri" data-act="resp" data-id="${esc(a.ref)}" data-v="si">Confirmar</button>`}${a.resp==='no'?waBtn(wa(cfg().directorPhone,msgNoPuedo(a)),'Avisar a la escuela'):`<button class="btn ghost" data-act="resp" data-id="${esc(a.ref)}" data-v="no">No puedo</button>`}</div>`:'')+'</div></div>';
+  }).join('');
+}
+function vConfig(){
+  if(!S.cfg&&!S.cfgReady)return loading();
+  const c=cfg();let h='';
   h+=det('dir','WhatsApp del director',`<p class="mut">Los alumnos te mandan el pedido a este número. El link de la app va dentro del mensaje para que abras el pedido y lo apruebes.</p><div class="g2"><label class="f">Nombre<input id="dname" data-keep value="${esc(c.directorName)}"></label><label class="f">WhatsApp con código de país y área<input id="dphone" data-keep inputmode="tel" placeholder="5492611234567" value="${esc(c.directorPhone)}"></label></div><button class="btn sec sm" data-act="savedir">Guardar</button>`);
   h+=det('ac','Aviones',c.aircraft.map(a=>`<div class="item"><div class="nm"><b>${esc(a.reg)}</b><small>${esc(a.model||'')}</small></div><label class="row" style="gap:6px"><input type="checkbox" data-act="actog" data-id="${esc(a.id)}" ${a.active!==false?'checked':''}> Disponible</label><button class="btn ghost sm" data-act="acdel" data-id="${esc(a.id)}">Quitar</button></div>`).join('')+`<div class="g2" style="margin-top:10px"><label class="f">Matrícula<input id="nreg" data-keep placeholder="LV-ABC"></label><label class="f">Modelo<input id="nmod" data-keep placeholder="Cessna 150"></label></div><button class="btn sec sm" data-act="acadd">Agregar avión</button>`);
-  h+=det('ins','Instructores',c.instructors.map(i=>`<div class="item"><div class="nm"><b>${esc(i.name)}</b><small>Días que vuela</small><div class="chips">${[1,2,3,4,5,6,0].map(d=>`<button class="chip" data-act="iday" data-id="${esc(i.id)}" data-d="${d}" aria-pressed="${(i.days||[]).includes(d)}">${DOWS[d]}</button>`).join('')}</div><label class="f" style="margin-top:8px">WhatsApp<input id="iph-${esc(i.id)}" data-act="iph" data-id="${esc(i.id)}" inputmode="tel" placeholder="5492611234567" value="${esc(S.staff[i.id]||'')}"></label></div><button class="btn ghost sm" data-act="indel" data-id="${esc(i.id)}">Quitar</button></div>`).join('')+`<label class="f" style="margin-top:10px">Nombre del instructor<input id="nins" data-keep></label><button class="btn sec sm" data-act="inadd">Agregar instructor</button>`);
+  h+=det('ins','Instructores',c.instructors.map(i=>`<div class="item"><div class="nm"><b>${esc(i.name)}</b><small>Días que vuela</small><div class="chips">${[1,2,3,4,5,6,0].map(d=>`<button class="chip" data-act="iday" data-id="${esc(i.id)}" data-d="${d}" aria-pressed="${(i.days||[]).includes(d)}">${DOWS[d]}</button>`).join('')}</div><label class="f" style="margin-top:8px">WhatsApp<input id="iph-${esc(i.id)}" data-act="iph" data-id="${esc(i.id)}" inputmode="tel" placeholder="5492611234567" value="${esc(S.staff[i.id]||'')}"></label>${S.mode==='live'?claveHTML(i):''}</div><button class="btn ghost sm" data-act="indel" data-id="${esc(i.id)}">Quitar</button></div>`).join('')+`<label class="f" style="margin-top:10px">Nombre del instructor<input id="nins" data-keep></label><button class="btn sec sm" data-act="inadd">Agregar instructor</button>`);
   h+=det('hor','Horarios y reglas',`<div class="g2"><label class="f">Primer turno<input type="time" id="sopen" data-keep value="${esc(c.open)}"></label><label class="f">Cierre<input type="time" id="sclose" data-keep value="${esc(c.close)}"></label><label class="f">Duración del turno (min)<input type="number" id="sblock" data-keep min="30" step="15" value="${c.blockMin}"></label><label class="f">Turnos activos por alumno<input type="number" id="smax" data-keep min="1" value="${c.maxActive}"></label><label class="f">Cancelar hasta (horas antes)<input type="number" id="scancel" data-keep min="0" value="${c.cancelHours}"></label><label class="f">Pedir con anticipación (min)<input type="number" id="sadv" data-keep min="0" step="15" value="${c.minAdvanceMin}"></label><label class="f">Días que se ven<input type="number" id="shor" data-keep min="1" max="60" value="${c.horizonDays}"></label></div><p class="mut">Turnos de hoy: ${blocks(c).map(m=>hm(m)).join(', ')||'ninguno'}</p><button class="btn sec sm" data-act="savehor">Guardar</button>`);
   h+=det('blq','Días bloqueados',c.blocked.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(b=>`<div class="item"><div class="nm"><b>${esc(cap(longDay(b.date)))}</b><small>${esc(b.reason||'')}</small></div><button class="btn ghost sm" data-act="bdel" data-d="${esc(b.date)}">Quitar</button></div>`).join('')+`<div class="g2" style="margin-top:10px"><label class="f">Día<input type="date" id="bdate" data-keep></label><label class="f">Motivo<input id="breason" data-keep placeholder="Mantenimiento, clima, feriado"></label></div><button class="btn sec sm" data-act="badd">Bloquear día</button>`);
   h+=det('mat','Material de lectura',c.materials.map(m=>`<div class="item"><div class="nm"><b>${esc(m.title)}</b><small>${esc(m.url||'Sin link')}</small></div><button class="btn ghost sm" data-act="mdel" data-id="${esc(m.id)}">Quitar</button></div>`).join('')+`<label class="f" style="margin-top:10px">Título<input id="mtit" data-keep></label><label class="f">Descripción<input id="mdesc" data-keep></label><label class="f">Link (https)<input id="murl" data-keep inputmode="url" placeholder="https://..."></label><button class="btn sec sm" data-act="madd">Agregar material</button>`);
-  if(S.mode==='live')h+='<p style="text-align:center"><button class="btn ghost sm" data-act="logout">Salir de la cuenta de director</button></p>';
+  if(S.mode==='live')h+='<p style="text-align:center"><button class="btn ghost sm" data-act="logout">Salir de la escuela en este celular</button></p>';
   return h;
 }
+/* Código con el que el instructor entra a su app. */
+const claveDe=id=>Object.keys(S.claves).find(k=>S.claves[k].rol==='instructor'&&S.claves[k].instructor===id);
+function claveHTML(i){const k=claveDe(i.id);
+  return k?`<p style="margin:0">Código de MDO Instructor: <b class="clave">${esc(k)}</b></p><div class="row" style="margin-top:8px">${waBtn(wa(S.staff[i.id],msgInvita(i,k)),'Mandarle la app')}<button class="btn ghost sm" data-act="clavedel" data-id="${esc(k)}">Anular código</button></div>`:`<button class="btn sec sm" data-act="claveadd" data-id="${esc(i.id)}">Darle acceso a MDO Instructor</button>`}
 const det=(k,t,b)=>`<details class="card" data-k="${k}" ${S.open[k]?'open':''}><summary>${t}</summary><div>${b}</div></details>`;
 const card=b=>`<div class="card">${b}</div>`;
 const note=b=>`<p class="note">${b}</p>`;
@@ -466,7 +499,7 @@ const dib=i=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const INSTALADA=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const homeLink=()=>new URL('./',location.href).href;
 function celHTML(){
-  if(S.install)return `<h3 id="stitle">Instalar MDO Avión</h3><p>Se agrega un ícono a la pantalla de inicio que abre directo en Reservar.</p><div class="stack-btn"><button class="btn pri" data-act="install">Instalar</button><button class="btn ghost" data-act="close">Ahora no</button></div>`;
+  if(S.install)return `<h3 id="stitle">Instalar ${NOMBRE}</h3><p>Se agrega un ícono a la pantalla de inicio que abre directo la app.</p><div class="stack-btn"><button class="btn pri" data-act="install">Instalar</button><button class="btn ghost" data-act="close">Ahora no</button></div>`;
   const link=t=>`<h3 id="stitle">${t}</h3><input id="homelink" aria-label="Link de la app" readonly value="${esc(homeLink())}"><div class="stack-btn"><button class="btn pri" data-act="copylink">Copiar link</button><button class="btn ghost" data-act="close">Cerrar</button></div>`;
   if(esIphone&&!SAFARI)return link('Abrí este link en Safari para instalarla');
   /* Va arriba de todo porque los menús de Safari tapan la mitad de abajo: así se lee mientras se tocan. */
@@ -488,22 +521,22 @@ function sheetHTML(){
 }
 
 const PL='<svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="currentColor"/></svg>';
-const ICON={reservar:'<path d="M4 6h16v14H4zM4 10h16M9 3v5M15 3v5"/>',mis:'<path d="M4 7h16M4 12h16M4 17h10"/>',material:'<path d="M5 4h9l5 5v11H5zM14 4v5h5"/>',director:'<path d="M12 3l8 3v6c0 4.5-3.5 8-8 9-4.5-1-8-4.5-8-9V6z"/>'};
+const ICON={reservar:'<path d="M4 6h16v14H4zM4 10h16M9 3v5M15 3v5"/>',mis:'<path d="M4 7h16M4 12h16M4 17h10"/>',material:'<path d="M5 4h9l5 5v11H5zM14 4v5h5"/>',director:'<path d="M5 4h14v16H5zM9 12l2 2 4-4"/>',vuelos:'<path d="M4 6h16v14H4zM4 10h16M9 3v5M15 3v5"/>',uso:'<path d="M4 19V5M4 19h16M8 15l4-4 3 2 5-6"/>',config:'<path d="M12 3l8 3v6c0 4.5-3.5 8-8 9-4.5-1-8-4.5-8-9V6z"/>'};
 function render(){
   const ae=document.activeElement,fid=ae&&ae.id,fs=ae&&'selectionStart' in ae?(()=>{try{return ae.selectionStart}catch(e){return null}})():null;
-  const tabs=[['reservar','Reservar'],['mis','Mis turnos'],['material','Material']];
-  if(S.admin)tabs.push(['director','Director']);
-  if(S.mode!=='loading'&&!tabs.some(t=>t[0]===S.tab))S.tab='reservar';
+  const tabs=APP==='escuela'?[['director','Pedidos'],['uso','Movimientos'],['config','Escuela']]:APP==='instructor'?[['vuelos','Mis vuelos'],['material','Material']]:[['reservar','Reservar'],['mis','Mis turnos'],['material','Material']];
+  if(S.mode==='demo'&&APP==='alumno')tabs.push(['director','Director'],['config','Escuela']);
+  if(S.mode!=='loading'&&!tabs.some(t=>t[0]===S.tab))S.tab=tabs[0][0];
   const np=S.admin?pending().length:0;
   $('#nav').style.setProperty('--n',tabs.length);
   $('#nav').innerHTML=tabs.map(([k,l])=>`<button data-act="tab" data-v="${k}" ${S.tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>${l}${k==='director'&&np?`<span class="dot">${np}</span>`:''}</button>`).join('');
   const c=cfg();
-  const T={reservar:[cap(longDay(S.day)),'Tocá un avión libre. Bloques de '+(c.blockMin%60?c.blockMin+' min':c.blockMin/60+' h')+', hora de Argentina.'],mis:['Mis turnos','Tus pedidos y vuelos confirmados.'],material:['Material','Lectura para el curso.'],director:['Panel del director',np?`${np} pedido${np>1?'s':''} para aprobar.`:'Sin pedidos pendientes.']};
+  const T={reservar:[cap(longDay(S.day)),'Tocá un avión libre. Bloques de '+(c.blockMin%60?c.blockMin+' min':c.blockMin/60+' h')+', hora de Argentina.'],mis:['Mis turnos','Tus pedidos y vuelos confirmados.'],material:['Material','Lectura para el curso.'],director:['Panel del director',np?`${np} pedido${np>1?'s':''} para aprobar.`:'Sin pedidos pendientes.'],uso:['Movimientos','Qué hacen alumnos, instructores y escuela.'],config:['Escuela','Aviones, instructores, horarios y material.'],vuelos:['Mis vuelos',S.ins?'Hola, '+inName(S.ins)+'. Confirmá los que te asignaron.':'']};
   if(S.tab==='reservar'&&c.blockMin===90)T.reservar[1]='Tocá un avión libre. Bloques de 1 h 30, hora de Argentina.';
-  const reg=faltaRegistro(),land=enPortada(),H=land?['Reservá tu vuelo desde el celular','La agenda de la escuela de vuelo, siempre a mano.']:reg?['Registrate','Una sola vez, y listo.']:T[S.tab];
+  const cod=faltaCodigo(),reg=faltaRegistro()||cod,land=enPortada(),H=land?{alumno:['Reservá tu vuelo desde el celular','La agenda de la escuela de vuelo, siempre a mano.'],escuela:['La escuela en tu celular','Aprobá turnos y mirá lo que pasa en las tres apps.'],instructor:['Tus vuelos de instrucción','Mirá los que te asignan y confirmalos.']}[APP]:cod?['Entrar','Con tu código, una sola vez.']:reg?['Registrate','Una sola vez, y listo.']:T[S.tab];
   $('nav.bar').hidden=reg;$('.cel').hidden=INSTALADA||land;
   $('#htitle').textContent=H[0];$('#hsub').textContent=H[1];
-  $('#hello').textContent=S.myc?.name?'Hola, '+S.myc.name+' · turnos de vuelo':'Turnos de vuelo para alumnos';
+  $('#hello').textContent=APP==='escuela'?'App de la escuela':APP==='instructor'?'App del instructor':S.myc?.name?'Hola, '+S.myc.name+' · turnos de vuelo':'Turnos de vuelo para alumnos';
   const days=$('#days');
   if(S.tab==='reservar'&&!reg){days.hidden=false;const t=today();let h='';for(let i=0;i<c.horizonDays;i++){const d=addDays(t,i),dd=dparse(d);h+=`<button class="dchip${blockedOn(d)?' x':''}" data-act="day" data-v="${d}" aria-pressed="${d===S.day}" aria-label="${esc(longDay(d))}">${i===0?'Hoy':DOWS[dd.getUTCDay()]}<b>${dd.getUTCDate()}</b></button>`}days.innerHTML=h}
   else days.hidden=true;
@@ -514,7 +547,7 @@ function render(){
   }
   if(S.mode==='error')m+=card('<h3>No se pudo conectar</h3><p>Revisá tu conexión y probá de nuevo.</p><button class="btn sec" data-act="reload">Reintentar</button>');
   if(S.err)m+=note('No se pudo leer la agenda. Volvé a abrir la página más tarde.');
-  m+=S.mode==='error'?'':S.mode==='loading'?'<p class="mut">Conectando…</p>':land?vPortada():reg?vRegistro():esAlumno()&&!S.mycReady?loading():({reservar:vReservar,mis:vMis,material:vMaterial,director:vDirector}[S.tab])();
+  m+=S.mode==='error'?'':S.mode==='loading'?'<p class="mut">Conectando…</p>':land?vPortada():cod?vCodigo():reg?vRegistro():esAlumno()&&!S.mycReady?loading():({reservar:vReservar,mis:vMis,material:vMaterial,director:vDirector,uso:vUso,config:vConfig,vuelos:vVuelos}[S.tab])();
   if(S.mode==='live'&&!reg)m+='<p style="text-align:center"><button class="btn sec" data-act="opinion">Dejar mi opinión</button></p>';
   $('#main').innerHTML=m;
   const sh=$('#sheet');
@@ -544,7 +577,10 @@ const saveTurnos=fn=>serial(async()=>{
   const T=Object.fromEntries(Object.entries((s.exists&&s.data().turnos)||{}).filter(([,t])=>t?.date>=old));
   fn(T);await ref.set({turnos:T});S.peds.set(S.me,{turnos:T});rebuild();
 });
-const decide=(a,d)=>serial(async()=>{const x={date:a.date,start:a.start,end:a.end,aircraft:a.aircraft,student:a.student,...d};await D.doc('decisiones/'+a.ref).set(x);S.decs.set(a.ref,x);rebuild()});
+const decide=(a,d)=>serial(async()=>{const x={date:a.date,start:a.start,end:a.end,aircraft:a.aircraft,student:a.student,...d};
+  /* Copia para el instructor: él no puede leer los datos de los alumnos. */
+  const ficha=D.doc('asignados/'+a.ref);if(d.status==='confirmado')await ficha.set({instructor:d.instructor,student:a.student,name:stName(a.student).slice(0,60),date:a.date,start:a.start,end:a.end,aircraft:a.aircraft});else await ficha.delete();
+  await D.doc('decisiones/'+a.ref).set(x);S.decs.set(a.ref,x);rebuild()});
 async function book(){
   if(S.busy)return;
   const b=S.sel;S.busy=true;S.smsg='';render();
@@ -565,24 +601,24 @@ async function book(){
 async function cancelB(id){
   const a=S.slots.get(id);if(!a)return;S.ccancel='';
   try{
-    if(S.tab==='director')await decide(a,{status:'rechazado',decided:Date.now()});
+    if(S.admin&&S.tab!=='mis')await decide(a,{status:'rechazado',decided:Date.now()});
     else await saveTurnos(T=>{delete T[a.id]});
     anotar('cancelado',acName(a.aircraft)+' '+a.date+' '+a.start);
     if(a.student===S.me&&S.tab==='mis')S.after=a;else toast('Turno cancelado.');
   }catch(e){toast(errText(e))}
   render();
 }
-async function approve(id){
+async function approve(id,cambio){
   if(S.busy)return;S.busy=true;
   try{
     const held=await lock('admin/candado');await refresh();
-    const a=S.slots.get(id);if(!a||a.status==='confirmado')throw new Error('gone');
+    const a=S.slots.get(id);if(!a||(a.status==='confirmado')!==!!cambio)throw new Error('gone');
     if(blocker(a))throw new Error('conf');
-    const free=instFree(a),want=S.pick[id]||document.getElementById('ins-'+id)?.value||free[0]?.id;
+    const free=instFree(a).filter(i=>!cambio||i.id!==a.instructor),want=S.pick[id]||document.getElementById('ins-'+id)?.value||free[0]?.id;
     if(!free.some(i=>i.id===want))throw new Error('inst');
     held();
     await decide(a,{status:'confirmado',instructor:want,approved:Date.now()});
-    S.notice={ok:true,a:{...a,status:'confirmado',instructor:want}};anotar('aprobado',acName(a.aircraft)+' '+a.date+' '+a.start);
+    S.notice={ok:true,a:{...a,status:'confirmado',instructor:want}};anotar(cambio?'cambio':'aprobado',acName(a.aircraft)+' '+a.date+' '+a.start);
     if(S.focusReq===a.id){S.focusReq='';if(location.hash.startsWith('#r-'))history.replaceState(null,'','#director')}
   }catch(e){toast(errText(e))}
   S.busy=false;render();verAviso();
@@ -599,23 +635,29 @@ function mutCfg(fn,ok){
   return serial(()=>D.doc('admin/config').set(c)).then(()=>{if(ok)toast(ok);return true},e=>{toast(errText(e));return false});
 }
 /* Registro de uso de la prueba. Solo con la base conectada, y nunca con teléfonos ni textos escritos por la persona. */
-const SES=rid('s'),EQUIPO=esIphone?'iPhone':/Android/.test(UA)?'Android':'computadora';let anotados=0;
+const SES=rid({alumno:'s',escuela:'e',instructor:'i'}[APP]),EQUIPO=esIphone?'iPhone':/Android/.test(UA)?'Android':'computadora';let anotados=0;
 function anotar(ev,det=''){if(S.mode!=='live'||anotados++>300)return;D.add('uso',{ses:SES,ev,det:String(det).slice(0,60)}).catch(()=>{})}
 const AVISO_USO='Es una prueba: para mejorarla, registramos lo que tocás en la app junto con tu nombre, sin tu WhatsApp. Lo ve solo la escuela.';
 const TIPOS=[['gusta','Me gusta'],['problema','Algo falla'],['idea','Tengo una idea']];
 function opinionHTML(){
   return `<h3 id="stitle">¿Qué te pareció?</h3><div class="chips">${TIPOS.map(([k,l])=>`<button class="chip" data-act="tipo" data-v="${k}" aria-pressed="${S.tipo===k}" style="padding:0 14px;min-height:44px">${l}</button>`).join('')}</div><label class="f">Contanos<textarea id="optexto" data-keep rows="4" maxlength="1000"></textarea></label>${S.smsg?note(esc(S.smsg)):''}<div class="stack-btn"><button class="btn pri" data-act="opinar">Enviar</button><button class="btn ghost" data-act="close">Cancelar</button></div>`;
 }
-const EV={abrir:'Abrió la app',instalar:'Tocó Instalar',instalada:'Instaló la app',empezar:'Tocó Entrar sin instalar',registro:'Se registró',ver:'Miró',elegir:'Eligió avión',abandono:'Cerró sin pedir',pedido:'Pidió turno',cancelado:'Canceló turno',aprobado:'Aprobó turno',rechazado:'Rechazó turno',whatsapp:'Tocó WhatsApp',error:'Vio un error'};
+const EV={abrir:'Abrió la app',instalar:'Tocó Instalar',instalada:'Instaló la app',empezar:'Tocó Entrar sin instalar',registro:'Se registró',ver:'Miró',elegir:'Eligió avión',abandono:'Cerró sin pedir',pedido:'Pidió turno',cancelado:'Canceló turno',aprobado:'Aprobó turno',rechazado:'Rechazó turno',whatsapp:'Tocó WhatsApp',entro:'Entró con su código',cambio:'Cambió el instructor',confirmo:'Confirmó el vuelo',nopuede:'Avisó que no puede',error:'Vio un error'};
 const cuando=ms=>new Date(ms).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
-const quien=uid=>uid===S.me?'Escuela':S.contacts[uid]?.name||'Sin registrar';
-function usoHTML(){
-  if(!S.uso)return '<p class="mut">Quiénes entraron, qué hicieron y qué opinaron.</p><button class="btn sec sm" data-act="veruso">Ver movimientos y opiniones</button>';
-  const {uso,ops}=S.uso,n=ev=>uso.filter(x=>x.ev===ev).length,gente=new Set(uso.map(x=>x.uid)).size;
-  return `<p><b>${gente}</b> celular${gente===1?'':'es'} · <b>${n('registro')}</b> registros · <b>${n('pedido')}</b> pedidos · <b>${n('aprobado')}</b> aprobados · <b>${n('cancelado')}</b> cancelados · <b>${n('error')}</b> errores</p>`+
-    `<h4 class="av">Opiniones</h4>${ops.map(o=>`<div class="item"><div class="nm"><b>${esc(quien(o.uid))} · ${esc(TIPOS.find(t=>t[0]===o.tipo)?.[1]||'')}</b><small>${esc(cuando(o.at))}</small><div>${esc(o.texto)}</div></div></div>`).join('')||'<p class="mut">Todavía no hay opiniones.</p>'}`+
-    `<h4 class="av">Últimos movimientos</h4>${uso.slice(0,40).map(x=>`<div class="item"><div class="nm"><b>${esc(quien(x.uid))}</b><small>${esc(cuando(x.at))} · ${esc(EV[x.ev]||x.ev)}${x.det?': '+esc(x.det):''}</small></div></div>`).join('')||'<p class="mut">Todavía no hay movimientos.</p>'}`+
-    '<div class="row" style="margin-top:12px"><button class="btn sec sm" data-act="veruso">Actualizar</button><button class="btn ghost sm" data-act="copiaruso">Copiar todo para analizar</button></div>';
+/* La primera letra de la sesión dice desde qué app se hizo. */
+const appDe=x=>x.app||({e:'escuela',i:'instructor'}[String(x.ses||'')[0]]||'alumno');
+const quien=x=>{const app=appDe(x);if(app==='escuela')return 'Escuela';if(app==='instructor'){const k=S.claves[S.accesos[x.uid]?.instructor];return k?inName(k.instructor):'Instructor sin entrar'}return S.contacts[x.uid]?.name||'Alumno sin registrar'};
+const LUGAR={reservar:'Reservar',mis:'Mis turnos',material:'Material',director:'Pedidos',uso:'Movimientos',config:'Escuela',vuelos:'Mis vuelos'};
+const detalle=x=>LUGAR[x.det]||String(x.det||'').replace(/(\d{4})-(\d\d)-(\d\d)/,(_,a,m,d)=>+d+'/'+ +m);
+function vUso(){
+  if(!S.uso||!S.ops)return '<p class="mut">Cargando los movimientos…</p>';
+  const f=x=>!S.fuso||appDe(x)===S.fuso,uso=S.uso.filter(f),ops=S.ops.filter(f),n=(...ev)=>uso.filter(x=>ev.includes(x.ev)).length;
+  const dato=(v,l)=>`<div class="dato"><b>${v}</b><small>${l}</small></div>`;
+  return `<div class="filt scroll" aria-label="Filtrar por app">${[['','Todos'],['alumno','Alumnos'],['instructor','Instructores'],['escuela','Escuela']].map(([k,l])=>`<button class="chip" data-act="fuso" data-v="${k}" aria-pressed="${S.fuso===k}">${l}</button>`).join('')}</div>`+
+    `<div class="datos">${dato(new Set(uso.map(x=>x.uid)).size,'celulares')}${dato(n('pedido'),'pedidos')}${dato(n('aprobado'),'aprobados')}${dato(n('confirmo'),'confirmados por instructor')}${dato(n('cancelado'),'cancelados')}${dato(n('error'),'errores')}</div>`+
+    card(`<h3>Opiniones</h3>${ops.map(o=>`<div class="item"><div class="nm"><b>${esc(quien(o))} · ${esc(TIPOS.find(t=>t[0]===o.tipo)?.[1]||'')}</b><small>${esc(cuando(o.at))}</small><div>${esc(o.texto)}</div></div></div>`).join('')||'<p class="mut">Todavía no hay opiniones.</p>'}`)+
+    card(`<h3>Últimos movimientos</h3>${uso.slice(0,60).map(x=>`<div class="item"><div class="nm"><b>${esc(quien(x))}</b><small>${esc(cuando(x.at))} · ${esc(EV[x.ev]||x.ev)}${x.det?': '+esc(detalle(x)):''}</small></div></div>`).join('')||'<p class="mut">Todavía no hay movimientos.</p>'}`)+
+    '<button class="btn sec full" data-act="copiaruso">Copiar todo para analizar</button>';
 }
 const val=id=>(document.getElementById(id)?.value||'').trim();
 const clr=(...ids)=>ids.forEach(i=>delete drafts[i]);
@@ -629,13 +671,11 @@ const A={
   copylink:async()=>{try{await navigator.clipboard.writeText(homeLink());toast('Link copiado.')}catch(e){const i=$('#homelink');i?.focus();i?.select();toast('Mantené apretado el link para copiarlo.')}},
   opinion:()=>{S.sheet='opinion';S.tipo=S.tipo||'gusta';S.smsg='';render()},
   tipo:t=>{S.tipo=t.dataset.v;render()},
-  opinar:async()=>{const texto=val('optexto').slice(0,1000);if(!texto){S.smsg='Escribí tu opinión antes de enviar.';render();return}try{await D.add('opiniones',{tipo:S.tipo,texto});clr('optexto');S.sheet='';S.smsg='';toast('¡Gracias! La escuela ya puede leerla.')}catch(e){S.smsg='No se pudo enviar. Probá de nuevo.'}render()},
-  veruso:async()=>{try{const[uso,ops]=await Promise.all([D.recent('uso',1000),D.recent('opiniones',300)]);S.uso={uso,ops}}catch(e){toast(errText(e,'No se pudo leer. Probá de nuevo.'))}render()},
-  copiaruso:async()=>{const f=(...c)=>c.map(x=>String(x).replace(/[\t\n]+/g,' ')).join('\t'),{uso,ops}=S.uso;const t=[f('fecha','quién','sesión','qué','detalle'),...ops.map(o=>f(cuando(o.at),quien(o.uid),'','opinión: '+o.tipo,o.texto)),...uso.map(x=>f(cuando(x.at),quien(x.uid),x.ses,EV[x.ev]||x.ev,x.det))].join('\n');try{await navigator.clipboard.writeText(t);toast('Copiado. Pegalo en el chat con Claude.')}catch(e){toast('No se pudo copiar.')}},
+  opinar:async()=>{const texto=val('optexto').slice(0,1000);if(!texto){S.smsg='Escribí tu opinión antes de enviar.';render();return}try{await D.add('opiniones',{tipo:S.tipo,texto,app:APP});clr('optexto');S.sheet='';S.smsg='';toast('¡Gracias! La escuela ya puede leerla.')}catch(e){S.smsg='No se pudo enviar. Probá de nuevo.'}render()},
+  copiaruso:async()=>{const f=(...c)=>c.map(x=>String(x).replace(/[\t\n]+/g,' ')).join('\t'),{uso,ops}=S;const t=[f('fecha','app','quién','sesión','qué','detalle'),...ops.map(o=>f(cuando(o.at),appDe(o),quien(o),'','opinión: '+o.tipo,o.texto)),...uso.map(x=>f(cuando(x.at),appDe(x),quien(x),x.ses,EV[x.ev]||x.ev,x.det))].join('\n');try{await navigator.clipboard.writeText(t);toast('Copiado. Pegalo en el chat con Claude.')}catch(e){toast('No se pudo copiar.')}},
   reload:()=>location.reload(),
   login:async()=>{try{if(await W.modoBackend.login()){history.replaceState(null,'','#director');location.reload()}else{toast('Esa cuenta no figura como director.');setTimeout(()=>location.reload(),2500)}}catch(e){if(!/popup-closed|cancelled/.test(e?.code||''))toast('No se pudo entrar. Probá de nuevo.')}},
-  logout:async()=>{await W.modoBackend.logout();history.replaceState(null,'','#reservar');location.reload()},
-  seedcfg:()=>mutCfg(c=>Object.assign(c,JSON.parse(JSON.stringify(DEMO))),'Listo. Revisá aviones, instructores y horarios.'),
+  logout:async()=>{await W.modoBackend.logout(APP==='escuela'?'director':'instructor');history.replaceState(null,'',location.pathname);location.reload()},
   resetdemo:()=>{try{localStorage.removeItem('tv-prueba2')}catch(e){}drafts={};S.tab='reservar';enterDemo();scrollTo(0,0);toast('Listo, empezá de nuevo.')},
   exitdemo:()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}location.reload()},
   tab:t=>{S.tab=t.dataset.v;anotar('ver',S.tab);S.ccancel='';history.replaceState(null,'','#'+S.tab);scrollTo(0,0);render()},
@@ -659,12 +699,23 @@ const A={
     S.busy=false;render();
   },
   approve:t=>approve(t.dataset.id),
+  cambiar:t=>approve(t.dataset.id,true),
+  resp:async t=>{const a=S.asig.get(t.dataset.id),v=t.dataset.v;if(!a)return;try{await D.doc('asignados/'+t.dataset.id).responder(v);anotar(v==='si'?'confirmo':'nopuede',acName(a.aircraft)+' '+a.date+' '+a.start);toast(v==='si'?'Confirmado. La escuela ya lo ve.':'Listo. La escuela ya lo ve y busca otro instructor.')}catch(e){toast(errText(e))}render()},
+  entrar:async()=>{
+    if(S.busy)return;const k=val('codigo').toUpperCase().replace(/[^A-Z0-9]/g,'');S.busy=true;S.smsg='';
+    try{const ok=await W.modoBackend.entrar(k,APP==='escuela'?'director':'instructor');if(ok){anotar('entro',EQUIPO);clr('codigo');await new Promise(r=>setTimeout(r,400));location.reload();return}S.smsg='Ese código no sirve para esta app. Revisalo y probá de nuevo.';anotar('error','Código incorrecto')}
+    catch(e){S.smsg='No se pudo entrar. Revisá tu conexión y probá de nuevo.'}
+    S.busy=false;render();
+  },
+  claveadd:async t=>{const L='ABCDEFGHJKMNPQRSTUVWXYZ23456789',k='I'+[...crypto.getRandomValues(new Uint32Array(9))].map(n=>L[n%L.length]).join('');try{await D.doc('claves/'+k).set({rol:'instructor',instructor:t.dataset.id});toast('Listo. Pasale el código al instructor.')}catch(e){toast(errText(e))}},
+  clavedel:async t=>{try{await D.doc('claves/'+t.dataset.id).delete();toast('Código anulado: ese instructor ya no puede entrar.')}catch(e){toast(errText(e))}},
+  fuso:t=>{S.fuso=t.dataset.v;render()},
   reject:t=>reject(t.dataset.id),
   savedir:async()=>{if(await mutCfg(c=>{c.directorName=val('dname').slice(0,60);c.directorPhone=digits(val('dphone'))},'Guardado.'))clr('dname','dphone')},
   acadd:async()=>{const reg=val('nreg').toUpperCase(),id=sid(reg);if(!id){toast('Escribí la matrícula.');return}if(cfg().aircraft.some(a=>a.id===id)){toast('Ese avión ya está cargado.');return}if(await mutCfg(c=>c.aircraft.push({id,reg,model:val('nmod'),active:true}),'Avión agregado.'))clr('nreg','nmod');render()},
   acdel:t=>{const id=t.dataset.id;if(all().some(x=>x.aircraft===id&&minsUntil(x.date,toMin(x.end))>0)){toast('Ese avión tiene turnos pedidos. Marcalo como no disponible o cancelá esos turnos.');return}mutCfg(c=>{c.aircraft=c.aircraft.filter(a=>a.id!==id)},'Avión quitado.')},
   inadd:async()=>{const n=val('nins');if(!n){toast('Escribí el nombre.');return}if(await mutCfg(c=>c.instructors.push({id:rid('i'),name:n.slice(0,60),days:[1,2,3,4,5,6],active:true}),'Instructor agregado.'))clr('nins');render()},
-  indel:t=>{const id=t.dataset.id;if(all().some(x=>x.instructor===id&&minsUntil(x.date,toMin(x.end))>0)){toast('Ese instructor tiene vuelos confirmados. Cancelalos primero.');return}mutCfg(c=>{c.instructors=c.instructors.filter(i=>i.id!==id)},'Instructor quitado.')},
+  indel:t=>{const id=t.dataset.id;if(all().some(x=>x.instructor===id&&minsUntil(x.date,toMin(x.end))>0)){toast('Ese instructor tiene vuelos confirmados. Cancelalos primero.');return}mutCfg(c=>{c.instructors=c.instructors.filter(i=>i.id!==id)},'Instructor quitado.').then(ok=>{const k=claveDe(id);if(ok&&k)D.doc('claves/'+k).delete().catch(()=>{})})},
   iday:t=>{const id=t.dataset.id,d=+t.dataset.d;mutCfg(c=>{const i=c.instructors.find(x=>x.id===id);if(!i)return;const s=new Set(i.days||[]);s.has(d)?s.delete(d):s.add(d);i.days=[...s].sort()})},
   savehor:async()=>{const o=val('sopen'),cl=val('sclose');if(!/^\d\d:\d\d$/.test(o)||!/^\d\d:\d\d$/.test(cl)||toMin(cl)<=toMin(o)){toast('Revisá el horario de apertura y cierre.');return}
     if(await mutCfg(c=>{c.open=o;c.close=cl;c.blockMin=Math.max(30,+val('sblock')||90);c.maxActive=Math.max(1,+val('smax')||1);c.cancelHours=Math.max(0,+val('scancel')||0);c.minAdvanceMin=Math.max(0,+val('sadv')||0);c.horizonDays=Math.min(60,Math.max(1,+val('shor')||14))},'Horarios guardados.'))clr('sopen','sclose','sblock','smax','scancel','sadv','shor');render()},
@@ -685,7 +736,7 @@ document.addEventListener('toggle',e=>{const t=e.target;if(t.matches?.('details[
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet)A.close()});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')A.close()});
 
-function readHash(){const h=location.hash.slice(1);if(h.startsWith('r-')){S.focusReq=h.slice(2);S.scrolled=false;S.tab='director'}else if(['reservar','mis','material','director'].includes(h))S.tab=h}
+function readHash(){const h=location.hash.slice(1);if(h.startsWith('r-')){if(APP!=='escuela'&&!/prueba/.test(h)){location.replace(appLink(h.slice(2)));return}S.focusReq=h.slice(2);S.scrolled=false;S.tab='director'}else if(['reservar','mis','material','director','uso','config','vuelos'].includes(h))S.tab=h}
 addEventListener('hashchange',()=>{readHash();render()});
 setInterval(()=>{if(!S.sheet&&!document.activeElement?.matches?.('input,select,textarea'))render()},60000);
 
@@ -694,16 +745,22 @@ let LIVE=false;
 function subscribe(){
   const g=++GEN;
   const timer=setTimeout(()=>{if(!S.slotsReady){S.slow=true;render()}},10000);
-  D.doc('admin/config').onSnapshot(s=>{if(g!==GEN)return;S.cfg=s.exists?norm(s.data()):S.admin?null:norm(JSON.parse(JSON.stringify(DEMO)));if(!s.metadata.fromCache)S.cfgReady=true;if(S.cfg&&!S.cfg.horizonDays)S.cfg.horizonDays=14;rebuild();render()},()=>{S.cfgReady=true;S.err='cfg';render()});
+  D.doc('admin/config').onSnapshot(s=>{if(g!==GEN)return;S.cfg=s.exists?norm(s.data()):norm(JSON.parse(JSON.stringify(DEMO)));if(!s.metadata.fromCache)S.cfgReady=true;if(!s.exists&&S.admin&&!s.metadata.fromCache&&S.mode==='live')mutCfg(()=>{});if(S.cfg&&!S.cfg.horizonDays)S.cfg.horizonDays=14;rebuild();render()},()=>{S.cfgReady=true;S.err='cfg';render()});
   const got=(k,set)=>qs=>{if(g!==GEN)return;S[set]=toMap(qs);if(!qs.metadata.fromCache)S[k]=true;rebuild();if(S.pedsReady&&S.decsReady){S.slotsReady=true;S.slow=false;clearTimeout(timer)}render()};
   const bad=()=>{if(g!==GEN)return;S.err='slots';clearTimeout(timer);render()};
   D.collection('pedidos').onSnapshot(got('pedsReady','peds'),bad);
   qDecs().onSnapshot(got('decsReady','decs'),bad);
-  if(S.me){try{D.doc('phones/'+S.me).onSnapshot(s=>{if(g!==GEN)return;S.myc=s.exists?s.data():null;if(s.exists||!s.metadata.fromCache)S.mycReady=true;render()},()=>{S.mycReady=true;render()})}catch(e){}}
+  if(APP==='alumno'&&S.me){try{D.doc('phones/'+S.me).onSnapshot(s=>{if(g!==GEN)return;S.myc=s.exists?s.data():null;if(s.exists||!s.metadata.fromCache)S.mycReady=true;render()},()=>{S.mycReady=true;render()})}catch(e){}}
   if(S.admin){
     try{D.collection('phones').onSnapshot(qs=>{if(g!==GEN)return;S.contacts=Object.fromEntries(qs.docs.map(d=>[d.id,d.data()]));render()},()=>{})}catch(e){}
     D.doc('staff/contacts').onSnapshot(s=>{if(g!==GEN)return;S.staff=s.exists?(s.data().phones||{}):{};render()},()=>{});
+    D.collection('asignados').where('date','>=',addDays(today(),-14)).onSnapshot(qs=>{if(g!==GEN)return;S.asig=toMap(qs);render()},()=>{});
+    if(S.mode==='live'){
+      for(const k of['claves','accesos'])D.collection(k).onSnapshot(qs=>{if(g!==GEN)return;S[k]=Object.fromEntries(toMap(qs));render()},()=>{});
+      D.live('uso',500,x=>{S.uso=x;render()});D.live('opiniones',200,x=>{S.ops=x;render()});
+    }
   }
+  if(S.ins)D.collection('asignados').where('instructor','==',S.ins).onSnapshot(qs=>{if(g!==GEN)return;S.asig=toMap(qs);S.asigReady=true;render()},()=>{S.err='slots';render()});
 }
 function enterDemo(){
   D=fakeDB();D.seed();S.mode='demo';S.me=YO;S.admin=true;S.peds=new Map();S.decs=new Map();S.slots=new Map();S.gone=[];S.pedsReady=S.decsReady=S.slotsReady=false;S.cfgReady=false;S.myc=null;S.mycReady=false;S.contacts={};S.staff={};S.notice=null;S.after=null;
@@ -716,9 +773,8 @@ async function init(){
     catch(e){S.mode='error';render();return}
     LIVE=!!b;
   }else LIVE=true;
-  if(!b){enterDemo();return}
-  D=b.db;S.mode='live';S.me=await b.user.id();S.admin=await b.user.canEdit();
-  if(S.tab==='director'&&!S.admin)S.tab='reservar';
+  if(!b){if(APP!=='alumno'){location.replace(RAIZ);return}enterDemo();return}
+  D=b.db;S.mode='live';S.me=await b.user.id();const rol=await b.user.rol(APP);S.admin=!!rol.director;S.ins=rol.instructor||'';
   anotar('abrir',EQUIPO+(INSTALADA?', desde el ícono':', desde el navegador'));
   subscribe();render();
 }
@@ -726,9 +782,9 @@ function start(h){
   h=h||{};if(h.tab)S.tab=h.tab;if(h.day&&h.day>=today())S.day=h.day;if(h.acf)S.acf=h.acf;if(h.adminDay)S.adminDay=h.adminDay;if(h.drafts)drafts=h.drafts;if(h.open)S.open=h.open;
   readHash();render();init();
 }
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register(RAIZ+'sw.js').catch(()=>{});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.install=e;if(S.sheet==='cel')render()});
-addEventListener('appinstalled',()=>{anotar('instalada',EQUIPO);S.install=null;S.sheet='';toast('Listo: MDO Avión ya está en tu pantalla de inicio.');render()});
+addEventListener('appinstalled',()=>{anotar('instalada',EQUIPO);S.install=null;S.sheet='';toast('Listo: '+NOMBRE+' ya está en tu pantalla de inicio.');render()});
 start({});
 }
 </script>

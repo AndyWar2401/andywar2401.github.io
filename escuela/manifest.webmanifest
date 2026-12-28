@@ -1,0 +1,29 @@
+{
+  "name": "MDO Escuela · Panel de la escuela",
+  "short_name": "MDO Escuela",
+  "lang": "es-AR",
+  "id": "/escuela/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1b66",
+  "theme_color": "#0b1b66",
+  "icons": [
+    {
+      "src": "../icons/escuela/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../icons/escuela/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "../icons/escuela/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
